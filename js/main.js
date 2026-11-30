@@ -131,7 +131,4 @@ function renderOnboardingResume() {
   onbResumeEl.classList.remove('hidden')
 }
 
-// Importar inventario: en pruebas, solo fuera de producción.
-document.getElementById('inventario-link')?.classList.remove('hidden')
-
 lucide.createIcons()
