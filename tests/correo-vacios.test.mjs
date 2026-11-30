@@ -83,7 +83,7 @@ test('el html lleva los contadores, el boton y el pie', () => {
 
 test('las secciones vacias no se pintan', () => {
   const r = correr({ rotos: [{ titulo: 'X', diagnostico: 'sin_leccion', preguntas_desde_cierre: 1 }] });
-  assert.ok(!r.html.includes('Urgentes'));
+  assert.ok(!r.html.includes('Urgentes &middot;'));
   assert.ok(!r.html.includes('Nuevos en las'));
 });
 

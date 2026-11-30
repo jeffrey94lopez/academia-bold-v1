@@ -62,7 +62,7 @@ const FUENTE = 'font-family:Helvetica,Arial,sans-serif;';
 const celda = function (n, etiqueta, color) {
   return '<td width="25%" align="center" style="padding:10px 4px;border:1px solid #e5e7eb;">'
     + '<div style="' + FUENTE + 'font-size:24px;font-weight:bold;color:' + color + ';">' + n + '</div>'
-    + '<div style="' + FUENTE + 'font-size:11px;color:#6b7280;text-transform:uppercase;">' + etiqueta + '</div></td>';
+    + '<div style="' + FUENTE + 'font-size:11px;color:#6b7280;">' + etiqueta + '</div></td>';
 };
 const titulo = function (txt, color) {
   return '<h3 style="' + FUENTE + 'font-size:14px;margin:22px 0 8px;color:' + color + ';">' + txt + '</h3>';
@@ -111,8 +111,8 @@ const html = '<div style="max-width:560px;margin:0 auto;padding:16px;' + FUENTE 
   + '<div style="font-size:12px;color:#6b7280;margin:2px 0 14px;">' + fecha + '</div>'
   + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
   + celda(nRotos, 'Siguen rotos', '#b91c1c')
-  + celda(urgentes.length, 'urgentes', '#b45309')
-  + celda(nuevos.length, 'nuevos', '#374151')
+  + celda(urgentes.length, 'Urgentes', '#b45309')
+  + celda(nuevos.length, 'Nuevos', '#374151')
   + celda(corregidos, 'Ya corregidos', '#9ca3af')
   + '</tr></table>'
   + secciones.join('')
