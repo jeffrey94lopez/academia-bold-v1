@@ -23,6 +23,7 @@ import { aplicaA, etiqueta, labelVertical, VERTICALES_CONTENIDO } from './vertic
 import { renderGapsPanel, refreshGapsBadge } from './admin-gaps.js'
 import { modeloAtencion, modeloUso, filasVerticales } from './home-model.js'
 import { fetchVaciosSalud } from './gaps-api.js'
+import { panelDesdeHash } from './admin-hash.js'
 import { fetchLessonsSummary, fetchBotSummary } from './analytics-api.js'
 import { computeRange } from './analytics-ui.js'
 
@@ -261,8 +262,16 @@ async function init() {
   const gapsOn = (await loadSettings(['gaps_enabled'])).gaps_enabled === 'true'
   aplicarModuloGaps(gapsOn)
 
-  const savedPanel = localStorage.getItem('admin_panel') || 'home'
-  switchPanel(savedPanel === 'gaps' && !gapsOn ? 'home' : savedPanel)
+  // El enlace del correo diario (admin.html#gaps) gana sobre el panel guardado.
+  // Se limpia el hash para que un refresh posterior respete el panel elegido.
+  const panelHash = panelDesdeHash(location.hash, { gapsOn })
+  if (panelHash) {
+    switchPanel(panelHash)
+    history.replaceState(null, '', location.pathname + location.search)
+  } else {
+    const savedPanel = localStorage.getItem('admin_panel') || 'home'
+    switchPanel(savedPanel === 'gaps' && !gapsOn ? 'home' : savedPanel)
+  }
   if (gapsOn) refreshGapsBadge()
 }
 
