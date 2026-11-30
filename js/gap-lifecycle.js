@@ -29,6 +29,7 @@ export function estadoMostrado(vacio, { umbralReincidencia = 3 } = {}) {
 
 // Qué le pasa a un resuelto que volvió a recibir preguntas. Distingue lo que ya
 // está corregido (preguntaron antes de que reindexaras) de lo que sigue roto:
+//   cerrado_por_barrido — sin lección porque lo cerró un barrido (el bot ya lo respondía)
 //   sin_leccion      — el vacío se resolvió sin lección enlazada (o se borró)
 //   leccion_apagada  — la lección está inactiva, el bot no la ve
 //   sin_embedding    — no tiene vector o fecha de embedding
@@ -42,7 +43,11 @@ export function diagnosticoReincidente(vacio) {
   if (vacio.preguntas_desde_embedding == null) return 'sin_dato'
   // `in`: la lista siempre trae leccion_id; un objeto sin la clave es un dato
   // ausente, no un vacío sin lección.
-  if ('leccion_id' in vacio && vacio.leccion_id == null) return 'sin_leccion'
+  if ('leccion_id' in vacio && vacio.leccion_id == null) {
+    // Los cierra el barrido de scripts/sql/ sin ligar lección: no es un vínculo
+    // perdido, y la corrección es probar la pregunta en el bot, no enlazar.
+    return String(vacio.resuelto_por ?? '').startsWith('barrido') ? 'cerrado_por_barrido' : 'sin_leccion'
+  }
   if (vacio.leccion_activa === false) return 'leccion_apagada'
   if (vacio.leccion_sin_embedding === true) return 'sin_embedding'
   if (Number(vacio.preguntas_desde_embedding) > 0) return 'sigue_fallando'

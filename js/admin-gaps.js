@@ -53,7 +53,15 @@ let estadoFiltro = 'pendiente'
 const LIMITE_LISTA = 500
 
 
+// Un enlace del correo (admin.html#gaps/<id>) pide abrir el detalle de un vacío.
+// Se guarda aquí y se consume cuando la bandeja termina de pintar: abrirlo antes
+// lo pisaría el render asíncrono de la lista.
+let vacioPendiente = null
+export function pedirAbrirVacio(id) { vacioPendiente = id }
+
 export async function renderGapsPanel() {
+  const abrirAlTerminar = vacioPendiente
+  vacioPendiente = null
   const el = document.getElementById('panel-gaps')
   el.innerHTML = `<p class="text-sm text-[var(--black-40)] p-6">Cargando...</p>`
 
@@ -136,6 +144,7 @@ export async function renderGapsPanel() {
   }))
   el.querySelectorAll('.gap-row').forEach(b =>
     b.addEventListener('click', () => abrirDetalle(b.dataset.vacio)))
+  if (abrirAlTerminar) abrirDetalle(abrirAlTerminar)
 }
 
 
@@ -235,7 +244,8 @@ function franjaDescartadosHtml(vs) {
 
 const DIAGNOSTICO = {
   sigue_fallando: { rojo: true,  texto: 'Siguen preguntando tras reindexar: revisar umbral' },
-  sin_leccion:    { rojo: true,  texto: 'Sin lección enlazada: no hay nada que recuperar' },
+  sin_leccion:    { rojo: true,  texto: 'Sin lección enlazada: enlázala o escribe la FAQ' },
+  cerrado_por_barrido: { rojo: true, texto: 'Cerrado por barrido: prueba la pregunta en el bot' },
   leccion_apagada: { rojo: true, texto: 'La lección está apagada' },
   sin_embedding:  { rojo: true,  texto: 'La lección no tiene embedding' },
   ya_corregido:   { rojo: false, texto: 'Probablemente ya corregido' },

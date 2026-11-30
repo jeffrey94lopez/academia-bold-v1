@@ -21,8 +21,9 @@ abre tiene que entrar al admin y buscar a mano.
 
 ## No objetivos
 
-- Enlaces por fila hacia el detalle de un vacío (opción C descartada por ahora; no
-  rehacer nada para añadirla después).
+- Enlaces por fila en urgentes y nuevos: no se pueden atender a ciegas y son
+  pendientes, no correcciones. (Los resueltos que siguen fallando sí llevan enlace;
+  ver "Actualización 2026-11-30" al final.)
 - Cambiar horario (8:00), destinatarios o la cuenta de Gmail.
 - Cambiar el criterio de qué es "roto" (ya definido en `add_reincidencia_tras_embedding.sql`).
 
@@ -86,3 +87,21 @@ panel Vacíos. La resolución del hash vive en una función pura con prueba.
   nada no envía; asunto y secciones correctos; texto dinámico escapado.
 - Prueba de la función pura del hash.
 - Revisar el correo real de ejemplo antes de activar el workflow.
+
+## Actualización 2026-11-30: enlace por vacío roto y cerrados por barrido
+
+Pedido del usuario tras ver el primer correo real.
+
+- **Enlace en cada resuelto que sigue fallando:** "Abrir y probar en el bot" lleva a
+  `admin.html#gaps/<uuid>`, que abre el detalle del vacío (donde está "Probar en el
+  bot" y "Resolver de nuevo…"). Solo los rotos; urgentes y nuevos siguen sin enlace
+  propio. El id se valida como uuid tanto al armar el correo como al leer el hash.
+- **Diagnóstico `cerrado_por_barrido`:** un vacío sin lección cuyo `resuelto_por`
+  empieza por `barrido` no tiene un vínculo perdido; el bot ya lo respondía sin
+  lección propia. Su corrección es probar la pregunta en el bot, no enlazar. Se
+  separa de `sin_leccion` en la RPC (`update_rotos_id_y_barrido.sql`), el panel y el
+  correo, con el mismo orden de chequeos.
+- **Nombre de la sección:** "Resueltos que siguen fallando" (antes "Siguen rotos").
+- **Admin:** `panelDesdeHash` acepta `#gaps/<uuid>`; `vacioDesdeHash` devuelve el id;
+  la bandeja abre el detalle al terminar de pintar la lista, para que el render
+  asíncrono no lo pise.

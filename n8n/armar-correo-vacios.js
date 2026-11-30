@@ -30,10 +30,19 @@ const DIAGNOSTICO = {
   sin_leccion: 'Sin lecci&oacute;n enlazada: no hay nada que recuperar',
   leccion_apagada: 'La lecci&oacute;n est&aacute; apagada',
   sin_embedding: 'La lecci&oacute;n no tiene embedding',
-  sigue_fallando: 'Siguen preguntando tras reindexar: revisar umbral'
+  sigue_fallando: 'Siguen preguntando tras reindexar: revisar umbral',
+  cerrado_por_barrido: 'Cerrado por barrido: el bot lo respond&iacute;a sin lecci&oacute;n propia. Probar la pregunta en el bot'
 };
 const textoDiagnostico = function (d) {
   return Object.prototype.hasOwnProperty.call(DIAGNOSTICO, d) ? DIAGNOSTICO[d] : 'Revisar la lecci&oacute;n';
+};
+
+// El id llega de la RPC; solo se pone en el href si es un uuid, nunca tal cual.
+const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const enlaceVacio = function (id) {
+  if (typeof id !== 'string' || !RE_UUID.test(id)) { return ''; }
+  return '<br><a href="https://academia.localizadoc.com/admin.html#gaps/' + id + '" '
+    + 'style="font-size:12px;font-weight:bold;color:#1d4ed8;">Abrir y probar en el bot</a>';
 };
 
 const plural = function (n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); };
@@ -86,7 +95,7 @@ if (rotos.length) {
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
     + rotos.map(function (v) {
       return '<tr><td style="padding:8px 10px;border-left:3px solid #b91c1c;background:#fef2f2;' + FUENTE + 'font-size:14px;">'
-        + '<b>' + esc(v.titulo) + '</b><br><span style="font-size:12px;color:#7f1d1d;">' + textoDiagnostico(v.diagnostico) + '</span></td></tr>'
+        + '<b>' + esc(v.titulo) + '</b><br><span style="font-size:12px;color:#7f1d1d;">' + textoDiagnostico(v.diagnostico) + '</span>' + enlaceVacio(v.id) + '</td></tr>'
         + '<tr><td height="6" style="font-size:0;line-height:0;">&nbsp;</td></tr>';
     }).join('') + '</table>');
 } else if (reincidentes > 0) {
