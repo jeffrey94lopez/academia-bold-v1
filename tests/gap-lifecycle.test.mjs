@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { estadoMostrado, registroEnSilencio } from '../js/gap-lifecycle.js'
+import { estadoMostrado, registroEnSilencio, diagnosticoReincidente, reincidenteSigueRoto } from '../js/gap-lifecycle.js'
 
 test('estadoMostrado: un vacío abierto es pendiente', () => {
   assert.equal(estadoMostrado({ estado: 'pendiente', preguntas_desde_cierre: 0 }), 'pendiente')
@@ -67,4 +67,45 @@ test('registroEnSilencio: el registro más nuevo que el gap no es silencio', () 
   })
   assert.equal(r.enSilencio, false)
   assert.equal(r.horasSinRegistrar, 0)
+})
+
+const reinc = extra => ({ estado: 'resuelto', preguntas_desde_cierre: 2,
+  preguntas_desde_embedding: 0, leccion_activa: true, leccion_sin_embedding: false, ...extra })
+
+test('diagnosticoReincidente: preguntaron antes de reindexar → ya corregido', () => {
+  assert.equal(diagnosticoReincidente(reinc()), 'ya_corregido')
+  assert.equal(reincidenteSigueRoto(reinc()), false)
+})
+
+test('diagnosticoReincidente: preguntaron después de reindexar → sigue fallando', () => {
+  const v = reinc({ preguntas_desde_embedding: 1 })
+  assert.equal(diagnosticoReincidente(v), 'sigue_fallando')
+  assert.equal(reincidenteSigueRoto(v), true)
+})
+
+test('diagnosticoReincidente: lección apagada o sin embedding gana sobre la fecha', () => {
+  assert.equal(diagnosticoReincidente(reinc({ leccion_activa: false })), 'leccion_apagada')
+  assert.equal(diagnosticoReincidente(reinc({ leccion_sin_embedding: true })), 'sin_embedding')
+  assert.equal(reincidenteSigueRoto(reinc({ leccion_sin_embedding: true })), true)
+})
+
+test('diagnosticoReincidente: sin las columnas nuevas no inventa un veredicto', () => {
+  const v = { estado: 'resuelto', preguntas_desde_cierre: 3 }
+  assert.equal(diagnosticoReincidente(v), 'sin_dato')
+  // Sin dato se trata como roto: es lo que el panel hacía antes.
+  assert.equal(reincidenteSigueRoto(v), true)
+})
+
+test('diagnosticoReincidente: solo aplica a resueltos reincidentes', () => {
+  assert.equal(diagnosticoReincidente({ estado: 'pendiente', preguntas_desde_cierre: 5 }), null)
+  assert.equal(diagnosticoReincidente({ estado: 'resuelto', preguntas_desde_cierre: 0 }), null)
+  assert.equal(reincidenteSigueRoto({ estado: 'descartado', preguntas_desde_cierre: 9 }), false)
+})
+
+test('diagnosticoReincidente: resuelto sin lección enlazada no es "revisar umbral"', () => {
+  const v = reinc({ leccion_id: null, preguntas_desde_embedding: 1, leccion_activa: null })
+  assert.equal(diagnosticoReincidente(v), 'sin_leccion')
+  assert.equal(reincidenteSigueRoto(v), true)
+  // Con lección enlazada, el veredicto sigue saliendo de las fechas.
+  assert.equal(diagnosticoReincidente(reinc({ leccion_id: 'abc', preguntas_desde_embedding: 1 })), 'sigue_fallando')
 })
