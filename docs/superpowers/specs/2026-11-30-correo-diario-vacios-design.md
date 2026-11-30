@@ -43,8 +43,8 @@ abre tiene que entrar al admin y buscar a mano.
 
 **Contenido del correo** (mockup aprobado en la conversación):
 1. Cabecera: "Bandeja de vacíos" y la fecha.
-2. Cuatro contadores: siguen rotos, urgentes, nuevos, ya corregidos.
-3. "Siguen rotos": una fila por vacío con título y diagnóstico.
+2. Cuatro contadores: siguen fallando, urgentes, nuevos, ya corregidos.
+3. "Resueltos que siguen fallando": una fila por vacío con título y diagnóstico.
 4. "Urgentes · cruzaron el umbral": `N× título`.
 5. "Nuevos en las últimas 24 horas": `N× título`.
 6. "Probablemente ya corregidos · N": una línea gris que explica que hay que volver a

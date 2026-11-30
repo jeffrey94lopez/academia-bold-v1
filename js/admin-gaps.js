@@ -194,13 +194,13 @@ function sinClasificarHtml(n) {
   </div>`
 }
 
-// Los que siguen rotos van primero y con el título en alerta; los que ya se
+// Los que siguen fallando van primero y con el título en alerta; los que ya se
 // reindexaron quedan abajo, atenuados, para que no tapen a los reales.
 function franjaReincidentesHtml(vs) {
   const rotos = vs.filter(reincidenteSigueRoto)
   const corregidos = vs.filter(v => !reincidenteSigueRoto(v))
   const titulo = rotos.length
-    ? `Resueltos que siguen preguntándose (${rotos.length})`
+    ? `Resueltos que siguen fallando (${rotos.length})`
     : `Resueltos con preguntas anteriores a la reindexación (${corregidos.length})`
   return `<div>
     <h2 class="text-sm font-black text-[var(--warning-150)] mb-2">${titulo}</h2>
@@ -640,7 +640,7 @@ function wireAccionesPorEstado(v) {
     if (v.estado === 'resuelto') {
       pedirConfirmacion({
         titulo: '¿Resolver de nuevo?',
-        texto: 'Resolver otra vez reinicia el contador de reincidencia: este vacío saldrá de "Resueltos que siguen preguntándose" aunque el bot siga sin recuperar la lección. Si el problema es que el bot no la encuentra, escribir otra FAQ no lo arregla.',
+        texto: 'Resolver otra vez reinicia el contador de reincidencia: este vacío saldrá de "Resueltos que siguen fallando" aunque el bot siga sin recuperar la lección. Si el problema es que el bot no la encuentra, escribir otra FAQ no lo arregla.',
         okTexto: 'Sí, resolver de nuevo',
         onOk: mostrarFormulario,
       })
@@ -676,7 +676,7 @@ function wireAccionesPorEstado(v) {
     })
     wireDescartar(v, {
       titulo: '¿Descartar un vacío resuelto?',
-      texto: 'Descartarlo lo desliga de la lección y reinicia el contador de reincidencia: dejará de aparecer en "Resueltos que siguen preguntándose".',
+      texto: 'Descartarlo lo desliga de la lección y reinicia el contador de reincidencia: dejará de aparecer en "Resueltos que siguen fallando".',
       okTexto: 'Sí, descartar',
     })
   }

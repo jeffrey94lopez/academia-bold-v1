@@ -54,7 +54,7 @@ test('el orden de las secciones es rotos, urgentes, nuevos, ya corregidos', () =
     reincidentes_corregidos: 2,
   });
   const i = [
-    r.html.indexOf('Siguen rotos &middot;'),
+    r.html.indexOf('Resueltos que siguen fallando &middot;'),
     r.html.indexOf('Urgentes &middot;'),
     r.html.indexOf('Nuevos en las'),
     r.html.indexOf('Probablemente ya corregidos'),
@@ -74,7 +74,7 @@ test('cada diagnostico tiene su texto', () => {
 
 test('el html lleva los contadores, el boton y el pie', () => {
   const r = correr({ rotos: [{ titulo: 'X', diagnostico: 'sin_leccion', preguntas_desde_cierre: 1 }] });
-  assert.ok(r.html.includes('Siguen rotos'));
+  assert.ok(r.html.includes('Siguen fallando'));
   assert.ok(r.html.includes('Ya corregidos'));
   assert.ok(r.html.includes('href="https://academia.localizadoc.com/admin.html#gaps"'));
   assert.ok(r.html.includes('Abrir la bandeja'));

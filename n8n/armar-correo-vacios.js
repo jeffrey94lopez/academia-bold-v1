@@ -82,7 +82,7 @@ if (enSilencio) {
     + 'Revisa la rama de registro del workflow de n8n.</div>');
 }
 if (rotos.length) {
-  secciones.push(titulo('Siguen rotos &middot; ' + rotos.length, '#b91c1c')
+  secciones.push(titulo('Resueltos que siguen fallando &middot; ' + rotos.length, '#b91c1c')
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
     + rotos.map(function (v) {
       return '<tr><td style="padding:8px 10px;border-left:3px solid #b91c1c;background:#fef2f2;' + FUENTE + 'font-size:14px;">'
@@ -90,7 +90,7 @@ if (rotos.length) {
         + '<tr><td height="6" style="font-size:0;line-height:0;">&nbsp;</td></tr>';
     }).join('') + '</table>');
 } else if (reincidentes > 0) {
-  secciones.push(titulo('Siguen rotos &middot; ' + reincidentes, '#b91c1c')
+  secciones.push(titulo('Resueltos que siguen fallando &middot; ' + reincidentes, '#b91c1c')
     + '<p style="' + FUENTE + 'font-size:14px;margin:0;">' + reincidentes + ' vac&iacute;o(s) resueltos que siguen preguntando '
     + 'despu&eacute;s del &uacute;ltimo embedding: el contenido existe y el bot no lo est&aacute; recuperando.</p>');
 }
@@ -110,7 +110,7 @@ const html = '<div style="max-width:560px;margin:0 auto;padding:16px;' + FUENTE 
   + '<h2 style="margin:0;font-size:20px;">Bandeja de vac&iacute;os</h2>'
   + '<div style="font-size:12px;color:#6b7280;margin:2px 0 14px;">' + fecha + '</div>'
   + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
-  + celda(nRotos, 'Siguen rotos', '#b91c1c')
+  + celda(nRotos, 'Siguen fallando', '#b91c1c')
   + celda(urgentes.length, 'Urgentes', '#b45309')
   + celda(nuevos.length, 'Nuevos', '#374151')
   + celda(corregidos, 'Ya corregidos', '#9ca3af')
