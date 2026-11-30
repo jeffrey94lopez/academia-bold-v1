@@ -88,7 +88,10 @@
         <button data-panel="suggestions" class="admin-nav w-full px-3 py-2 rounded-xl text-sm font-bold text-left">Sugerencias</button>
         <button data-panel="gaps" style="display:none" class="admin-nav w-full px-3 py-2 rounded-xl text-sm font-bold text-left flex items-center justify-between">
           <span>Vacíos del bot</span>
-          <span id="gapsBadge" class="hidden text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700"></span>
+          <span class="flex items-center gap-1">
+            <span id="gapsBadge" class="hidden text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700"></span>
+            <span id="gapsBadgeVuelven" class="hidden text-[10px] font-black px-1.5 py-0.5 rounded-full" style="background:#fee2e2;color:#b91c1c"></span>
+          </span>
         </button>
 
         <hr class="border-[var(--blue-10)] my-1">

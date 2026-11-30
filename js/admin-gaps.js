@@ -10,7 +10,7 @@ import { validarFusion, avisosFusion } from './gap-merge.js'
 import { etiquetaComercio, contarComercios } from './gap-comercio.js'
 import { agruparPorCategoria } from './gap-grouping.js'
 import { probarEnBot } from './gap-probar-bot.js'
-import { estadoMostrado, registroEnSilencio } from './gap-lifecycle.js'
+import { estadoMostrado, registroEnSilencio, diagnosticoReincidente, reincidenteSigueRoto } from './gap-lifecycle.js'
 import { contenidoConFaqInfo, buildFaqBlock } from './gap-faq-block.js'
 import { dedupeQuestions } from './faq-suggest.js'
 import { supabase } from './supabase.js'
@@ -194,16 +194,25 @@ function sinClasificarHtml(n) {
   </div>`
 }
 
+// Los que siguen rotos van primero y con el título en alerta; los que ya se
+// reindexaron quedan abajo, atenuados, para que no tapen a los reales.
 function franjaReincidentesHtml(vs) {
+  const rotos = vs.filter(reincidenteSigueRoto)
+  const corregidos = vs.filter(v => !reincidenteSigueRoto(v))
+  const titulo = rotos.length
+    ? `Resueltos que siguen preguntándose (${rotos.length})`
+    : `Resueltos con preguntas anteriores a la reindexación (${corregidos.length})`
   return `<div>
-    <h2 class="text-sm font-black text-[var(--warning-150)] mb-2">
-      Resueltos que siguen preguntándose (${vs.length})
-    </h2>
+    <h2 class="text-sm font-black text-[var(--warning-150)] mb-2">${titulo}</h2>
     <p class="text-xs text-[var(--black-40)] mb-2">
-      El contenido existe y el bot no lo está recuperando. Revisa que la lección
-      esté activa y con embedding al día — es más barato que escribir de nuevo.
+      ${rotos.length
+        ? 'Siguen preguntando después del último embedding, o la lección está apagada o sin embedding: el bot no la está recuperando. Si la lección está bien, revisa el umbral de match_lessons.'
+        : 'Todas las preguntas llegaron antes de reindexar la lección: probablemente ya está corregido. Vuelve a Resolver el vacío para reiniciar el contador.'}
     </p>
-    <div class="flex flex-col gap-1.5">${vs.map(filaHtml).join('')}</div>
+    <div class="flex flex-col gap-1.5">${rotos.map(filaHtml).join('')}</div>
+    ${rotos.length && corregidos.length ? `<p class="text-xs text-[var(--black-40)] mt-3 mb-2">
+      Probablemente ya corregidos (preguntaron antes de reindexar) · ${corregidos.length}</p>` : ''}
+    <div class="flex flex-col gap-1.5">${corregidos.map(filaHtml).join('')}</div>
   </div>`
 }
 
@@ -224,12 +233,23 @@ function franjaDescartadosHtml(vs) {
   </div>`
 }
 
+const DIAGNOSTICO = {
+  sigue_fallando: { rojo: true,  texto: 'Siguen preguntando tras reindexar: revisar umbral' },
+  leccion_apagada: { rojo: true, texto: 'La lección está apagada' },
+  sin_embedding:  { rojo: true,  texto: 'La lección no tiene embedding' },
+  ya_corregido:   { rojo: false, texto: 'Probablemente ya corregido' },
+}
+
 function filaHtml(v) {
   const chips = [v.vertical, v.categoria].filter(Boolean)
     .map(c => `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--blue-10)] text-[var(--blue-100)]">${escapeHtml(c)}</span>`)
     .join(' ')
   const extra = Number(v.preguntas_desde_cierre) > 0
     ? `<span class="text-[10px] font-bold text-[var(--warning-150)]">+${v.preguntas_desde_cierre} desde que lo cerraste</span>`
+    : ''
+  const diag = DIAGNOSTICO[diagnosticoReincidente(v)]
+  const diagnostico = diag
+    ? `<span class="text-[10px] font-black ${diag.rojo ? 'text-[var(--error-100)]' : 'text-[var(--black-40)]'}">${escapeHtml(diag.texto)}</span>`
     : ''
   // Cuántos comercios DISTINTOS lo reportaron. Es la diferencia entre un
   // problema de plataforma y un caso puntual, y en Incidentes es el dato
@@ -256,12 +276,14 @@ function filaHtml(v) {
       <span class="text-[10px] text-[var(--black-40)]">última ${escapeHtml(hace(v.ultima_vez))}</span>
       ${motivo}
       ${extra}
+      ${diagnostico}
     </div>
   </button>`
 }
 
 export async function refreshGapsBadge() {
   const badge = document.getElementById('gapsBadge')
+  const vuelven = document.getElementById('gapsBadgeVuelven')
   if (!badge) return
   try {
     const salud = await fetchVaciosSalud()
@@ -274,9 +296,23 @@ export async function refreshGapsBadge() {
     } else {
       badge.classList.add('hidden')
     }
+    // Resueltos que siguen fallando tras reindexar. Segundo globo, en rojo: no
+    // se suma a los pendientes porque piden otra acción (revisar la lección, no
+    // escribir una FAQ).
+    const m = Number(salud?.resueltos_que_vuelven)
+    if (vuelven) {
+      if (Number.isFinite(m) && m > 0) {
+        vuelven.textContent = `${m} ↺`
+        vuelven.title = `${m} resuelto(s) siguen recibiendo preguntas después de reindexar`
+        vuelven.classList.remove('hidden')
+      } else {
+        vuelven.classList.add('hidden')
+      }
+    }
   } catch (e) {
     console.error('[gaps] no se pudo leer la salud de la bandeja:', e.message)
     badge.classList.add('hidden')
+    vuelven?.classList.add('hidden')
   }
 }
 

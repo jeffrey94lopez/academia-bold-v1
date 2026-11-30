@@ -27,6 +27,29 @@ export function estadoMostrado(vacio, { umbralReincidencia = 3 } = {}) {
   return 'pendiente'
 }
 
+// Qué le pasa a un resuelto que volvió a recibir preguntas. Distingue lo que ya
+// está corregido (preguntaron antes de que reindexaras) de lo que sigue roto:
+//   leccion_apagada  — la lección está inactiva, el bot no la ve
+//   sin_embedding    — no tiene vector o fecha de embedding
+//   sigue_fallando   — preguntaron DESPUÉS del último embedding
+//   ya_corregido     — todas las preguntas son anteriores al embedding
+//   sin_dato         — la RPC aún no trae las columnas (migración sin aplicar)
+// null si no es un resuelto reincidente. Mismo criterio que la RPC de salud
+// (add_reincidencia_tras_embedding.sql): sigue roto = todo menos ya_corregido.
+export function diagnosticoReincidente(vacio) {
+  if (estadoMostrado(vacio) !== 'resuelto_reincidente') return null
+  if (vacio.preguntas_desde_embedding == null) return 'sin_dato'
+  if (vacio.leccion_activa === false) return 'leccion_apagada'
+  if (vacio.leccion_sin_embedding === true) return 'sin_embedding'
+  if (Number(vacio.preguntas_desde_embedding) > 0) return 'sigue_fallando'
+  return 'ya_corregido'
+}
+
+export function reincidenteSigueRoto(vacio) {
+  const d = diagnosticoReincidente(vacio)
+  return d !== null && d !== 'ya_corregido'
+}
+
 const HORA_MS = 3600_000
 
 export function registroEnSilencio({
