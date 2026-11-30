@@ -235,6 +235,7 @@ function franjaDescartadosHtml(vs) {
 
 const DIAGNOSTICO = {
   sigue_fallando: { rojo: true,  texto: 'Siguen preguntando tras reindexar: revisar umbral' },
+  sin_leccion:    { rojo: true,  texto: 'Sin lección enlazada: no hay nada que recuperar' },
   leccion_apagada: { rojo: true, texto: 'La lección está apagada' },
   sin_embedding:  { rojo: true,  texto: 'La lección no tiene embedding' },
   ya_corregido:   { rojo: false, texto: 'Probablemente ya corregido' },

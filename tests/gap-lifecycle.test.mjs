@@ -101,3 +101,11 @@ test('diagnosticoReincidente: solo aplica a resueltos reincidentes', () => {
   assert.equal(diagnosticoReincidente({ estado: 'resuelto', preguntas_desde_cierre: 0 }), null)
   assert.equal(reincidenteSigueRoto({ estado: 'descartado', preguntas_desde_cierre: 9 }), false)
 })
+
+test('diagnosticoReincidente: resuelto sin lección enlazada no es "revisar umbral"', () => {
+  const v = reinc({ leccion_id: null, preguntas_desde_embedding: 1, leccion_activa: null })
+  assert.equal(diagnosticoReincidente(v), 'sin_leccion')
+  assert.equal(reincidenteSigueRoto(v), true)
+  // Con lección enlazada, el veredicto sigue saliendo de las fechas.
+  assert.equal(diagnosticoReincidente(reinc({ leccion_id: 'abc', preguntas_desde_embedding: 1 })), 'sigue_fallando')
+})
