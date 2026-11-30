@@ -109,3 +109,13 @@ test('diagnosticoReincidente: resuelto sin lección enlazada no es "revisar umbr
   // Con lección enlazada, el veredicto sigue saliendo de las fechas.
   assert.equal(diagnosticoReincidente(reinc({ leccion_id: 'abc', preguntas_desde_embedding: 1 })), 'sigue_fallando')
 })
+
+test('diagnosticoReincidente: sin lección y cerrado por un barrido es otro caso', () => {
+  const base = { leccion_id: null, preguntas_desde_embedding: 1 }
+  assert.equal(diagnosticoReincidente(reinc({ ...base, resuelto_por: 'barrido 2026-11-01' })), 'cerrado_por_barrido')
+  assert.equal(diagnosticoReincidente(reinc({ ...base, resuelto_por: 'soporte@mpl.hn' })), 'sin_leccion')
+  assert.equal(diagnosticoReincidente(reinc({ ...base, resuelto_por: null })), 'sin_leccion')
+  assert.equal(reincidenteSigueRoto(reinc({ ...base, resuelto_por: 'barrido 2026-11-01' })), true)
+  // Con lección enlazada, quien lo cerró no cambia el veredicto.
+  assert.equal(diagnosticoReincidente(reinc({ leccion_id: 'abc', resuelto_por: 'barrido x', preguntas_desde_embedding: 1 })), 'sigue_fallando')
+})

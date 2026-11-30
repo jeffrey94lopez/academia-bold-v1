@@ -20,10 +20,10 @@ import { dedupeQuestions, firstUserMessage } from './faq-suggest.js'
 import { draftKey, buildDraft, shouldOfferRestore, relTime } from './lesson-draft.js'
 import { construirCopia, otraVertical, puedeDuplicarse, prepararPayload } from './lesson-duplicate.js'
 import { aplicaA, etiqueta, labelVertical, VERTICALES_CONTENIDO } from './vertical.js'
-import { renderGapsPanel, refreshGapsBadge } from './admin-gaps.js'
+import { renderGapsPanel, refreshGapsBadge, pedirAbrirVacio } from './admin-gaps.js'
 import { modeloAtencion, modeloUso, filasVerticales } from './home-model.js'
 import { fetchVaciosSalud } from './gaps-api.js'
-import { panelDesdeHash } from './admin-hash.js'
+import { panelDesdeHash, vacioDesdeHash } from './admin-hash.js'
 import { fetchLessonsSummary, fetchBotSummary } from './analytics-api.js'
 import { computeRange } from './analytics-ui.js'
 
@@ -262,10 +262,13 @@ async function init() {
   const gapsOn = (await loadSettings(['gaps_enabled'])).gaps_enabled === 'true'
   aplicarModuloGaps(gapsOn)
 
-  // El enlace del correo diario (admin.html#gaps) gana sobre el panel guardado.
+  // Los enlaces del correo diario (admin.html#gaps y #gaps/<id>) ganan sobre el panel guardado.
   // Se limpia el hash para que un refresh posterior respete el panel elegido.
   const panelHash = panelDesdeHash(location.hash, { gapsOn })
   if (panelHash) {
+    // #gaps/<id>: la bandeja abre ese vacío al terminar de pintar.
+    const vacioId = vacioDesdeHash(location.hash)
+    if (vacioId) pedirAbrirVacio(vacioId)
     switchPanel(panelHash)
     history.replaceState(null, '', location.pathname + location.search)
   } else {

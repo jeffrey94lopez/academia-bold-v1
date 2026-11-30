@@ -54,7 +54,7 @@ test('el orden de las secciones es rotos, urgentes, nuevos, ya corregidos', () =
     reincidentes_corregidos: 2,
   });
   const i = [
-    r.html.indexOf('Siguen rotos &middot;'),
+    r.html.indexOf('Resueltos que siguen fallando &middot;'),
     r.html.indexOf('Urgentes &middot;'),
     r.html.indexOf('Nuevos en las'),
     r.html.indexOf('Probablemente ya corregidos'),
@@ -74,7 +74,7 @@ test('cada diagnostico tiene su texto', () => {
 
 test('el html lleva los contadores, el boton y el pie', () => {
   const r = correr({ rotos: [{ titulo: 'X', diagnostico: 'sin_leccion', preguntas_desde_cierre: 1 }] });
-  assert.ok(r.html.includes('Siguen rotos'));
+  assert.ok(r.html.includes('Siguen fallando'));
   assert.ok(r.html.includes('Ya corregidos'));
   assert.ok(r.html.includes('href="https://academia.localizadoc.com/admin.html#gaps"'));
   assert.ok(r.html.includes('Abrir la bandeja'));
@@ -110,6 +110,38 @@ test('tolera la RPC envuelta en array o en data', () => {
   const base = correr(payload).subject;
   assert.equal(correr([payload]).subject, base);
   assert.equal(correr({ data: payload }).subject, base);
+});
+
+const ID_VACIO = '3f2b8c1e-9d4a-4b7e-8a61-0c5d2e9f7a10';
+const roto = (extra) => ({ titulo: 'Descuentos', diagnostico: 'sin_leccion', preguntas_desde_cierre: 1, ...extra });
+
+test('cada vacio roto lleva un enlace directo para abrirlo y probarlo en el bot', () => {
+  const r = correr({ rotos: [roto({ id: ID_VACIO })] });
+  assert.ok(r.html.includes(`href="https://academia.localizadoc.com/admin.html#gaps/${ID_VACIO}"`));
+  assert.ok(r.html.includes('Abrir y probar en el bot'));
+});
+
+test('un id que no es uuid no genera enlace ni rompe el html', () => {
+  for (const id of ['"><script>x</script>', 'abc', '', null, 123]) {
+    const r = correr({ rotos: [roto({ id })] });
+    assert.ok(!r.html.includes('Abrir y probar en el bot'), String(id));
+    assert.ok(!r.html.includes('<script>x'), String(id));
+  }
+  assert.ok(!correr({ rotos: [roto()] }).html.includes('Abrir y probar en el bot'));
+});
+
+test('solo los rotos llevan enlace por fila: urgentes y nuevos no', () => {
+  const r = correr({
+    urgentes: [{ id: ID_VACIO, titulo: 'U', preguntas: 5 }],
+    nuevos_24h: [{ id: ID_VACIO, titulo: 'N', preguntas: 1 }],
+  });
+  assert.ok(!r.html.includes('#gaps/'));
+});
+
+test('un vacio cerrado por barrido tiene su propio texto y no dice que no hay nada que recuperar', () => {
+  const r = correr({ rotos: [roto({ diagnostico: 'cerrado_por_barrido' })] });
+  assert.ok(r.html.includes('Cerrado por barrido'));
+  assert.ok(!r.html.includes('nada que recuperar'));
 });
 
 test('el json y el archivo fuente no se desincronizan', () => {

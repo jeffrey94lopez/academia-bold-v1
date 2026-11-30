@@ -53,7 +53,15 @@ let estadoFiltro = 'pendiente'
 const LIMITE_LISTA = 500
 
 
+// Un enlace del correo (admin.html#gaps/<id>) pide abrir el detalle de un vacío.
+// Se guarda aquí y se consume cuando la bandeja termina de pintar: abrirlo antes
+// lo pisaría el render asíncrono de la lista.
+let vacioPendiente = null
+export function pedirAbrirVacio(id) { vacioPendiente = id }
+
 export async function renderGapsPanel() {
+  const abrirAlTerminar = vacioPendiente
+  vacioPendiente = null
   const el = document.getElementById('panel-gaps')
   el.innerHTML = `<p class="text-sm text-[var(--black-40)] p-6">Cargando...</p>`
 
@@ -136,6 +144,7 @@ export async function renderGapsPanel() {
   }))
   el.querySelectorAll('.gap-row').forEach(b =>
     b.addEventListener('click', () => abrirDetalle(b.dataset.vacio)))
+  if (abrirAlTerminar) abrirDetalle(abrirAlTerminar)
 }
 
 
@@ -194,13 +203,13 @@ function sinClasificarHtml(n) {
   </div>`
 }
 
-// Los que siguen rotos van primero y con el título en alerta; los que ya se
+// Los que siguen fallando van primero y con el título en alerta; los que ya se
 // reindexaron quedan abajo, atenuados, para que no tapen a los reales.
 function franjaReincidentesHtml(vs) {
   const rotos = vs.filter(reincidenteSigueRoto)
   const corregidos = vs.filter(v => !reincidenteSigueRoto(v))
   const titulo = rotos.length
-    ? `Resueltos que siguen preguntándose (${rotos.length})`
+    ? `Resueltos que siguen fallando (${rotos.length})`
     : `Resueltos con preguntas anteriores a la reindexación (${corregidos.length})`
   return `<div>
     <h2 class="text-sm font-black text-[var(--warning-150)] mb-2">${titulo}</h2>
@@ -235,7 +244,8 @@ function franjaDescartadosHtml(vs) {
 
 const DIAGNOSTICO = {
   sigue_fallando: { rojo: true,  texto: 'Siguen preguntando tras reindexar: revisar umbral' },
-  sin_leccion:    { rojo: true,  texto: 'Sin lección enlazada: no hay nada que recuperar' },
+  sin_leccion:    { rojo: true,  texto: 'Sin lección enlazada: enlázala o escribe la FAQ' },
+  cerrado_por_barrido: { rojo: true, texto: 'Cerrado por barrido: prueba la pregunta en el bot' },
   leccion_apagada: { rojo: true, texto: 'La lección está apagada' },
   sin_embedding:  { rojo: true,  texto: 'La lección no tiene embedding' },
   ya_corregido:   { rojo: false, texto: 'Probablemente ya corregido' },
@@ -640,7 +650,7 @@ function wireAccionesPorEstado(v) {
     if (v.estado === 'resuelto') {
       pedirConfirmacion({
         titulo: '¿Resolver de nuevo?',
-        texto: 'Resolver otra vez reinicia el contador de reincidencia: este vacío saldrá de "Resueltos que siguen preguntándose" aunque el bot siga sin recuperar la lección. Si el problema es que el bot no la encuentra, escribir otra FAQ no lo arregla.',
+        texto: 'Resolver otra vez reinicia el contador de reincidencia: este vacío saldrá de "Resueltos que siguen fallando" aunque el bot siga sin recuperar la lección. Si el problema es que el bot no la encuentra, escribir otra FAQ no lo arregla.',
         okTexto: 'Sí, resolver de nuevo',
         onOk: mostrarFormulario,
       })
@@ -676,7 +686,7 @@ function wireAccionesPorEstado(v) {
     })
     wireDescartar(v, {
       titulo: '¿Descartar un vacío resuelto?',
-      texto: 'Descartarlo lo desliga de la lección y reinicia el contador de reincidencia: dejará de aparecer en "Resueltos que siguen preguntándose".',
+      texto: 'Descartarlo lo desliga de la lección y reinicia el contador de reincidencia: dejará de aparecer en "Resueltos que siguen fallando".',
       okTexto: 'Sí, descartar',
     })
   }
