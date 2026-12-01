@@ -59,6 +59,15 @@ export function crearSesion() {
     return leerLibro(XLSX, await file.arrayBuffer(), { csv: /\.csv$/i.test(file.name) })
   }
 
+  // Sobre una copia del libro: se puede volver a descargar tras cambiar algo.
+  async function armar(tipo) {
+    const XLSX = await cargarXlsx()
+    const { info, wb } = estado.plantillas[tipo]
+    const copia = XLSX.read(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }), { type: 'array' })
+    escribirPlantilla(XLSX, copia, info, estado.resultado.salidas[tipo])
+    return { XLSX, copia, nombre: `Plantilla de Ítems ${ETIQUETA_TIPO[tipo][0].toUpperCase()}${ETIQUETA_TIPO[tipo].slice(1)} Bold POS (lista).xlsx` }
+  }
+
   const api = {
     estado,
 
@@ -148,12 +157,14 @@ export function crearSesion() {
     },
 
     async descargar(tipo) {
-      const XLSX = await cargarXlsx()
-      const { info, wb } = estado.plantillas[tipo]
-      // Sobre una copia del libro: se puede volver a descargar tras cambiar algo.
-      const copia = XLSX.read(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }), { type: 'array' })
-      escribirPlantilla(XLSX, copia, info, estado.resultado.salidas[tipo])
-      descargar(XLSX, copia, `Plantilla de Ítems ${ETIQUETA_TIPO[tipo][0].toUpperCase()}${ETIQUETA_TIPO[tipo].slice(1)} Bold POS (lista).xlsx`)
+      const { XLSX, copia, nombre } = await armar(tipo)
+      descargar(XLSX, copia, nombre)
+    },
+
+    // El mismo archivo como bytes, para guardar una copia local (archivos-herramienta.js).
+    async generar(tipo) {
+      const { XLSX, copia, nombre } = await armar(tipo)
+      return { nombre, bytes: XLSX.write(copia, { type: 'array', bookType: 'xlsx' }) }
     },
   }
   return api

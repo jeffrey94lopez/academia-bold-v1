@@ -12,7 +12,12 @@ export const pausa = ms => new Promise(r => setTimeout(r, ms))
 // herramienta como mensaje de la conversación. Sin registro (p. ej. la página
 // suelta inventario.html) no pasa nada.
 let alMensaje = null
-export function registrarMensajes(fn) { alMensaje = fn }
+let alArchivos = null
+export function registrarMensajes(fn, fnArchivos = null) { alMensaje = fn; alArchivos = fnArchivos }
+// La herramienta avisa de los archivos descargables que acaba de dejar en el último mensaje.
+export function notificarArchivos(archivos) { alArchivos?.(archivos) }
+// Solo el chat guarda historial: en la página suelta no hay quien pode las copias.
+export const hayHistorial = () => alArchivos !== null
 
 // `host`: función que devuelve el contenedor de mensajes del chat. `alDesplazar`:
 // pide al chat que baje al último mensaje.

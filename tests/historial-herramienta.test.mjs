@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { textoPlano, agregarMensajeHerramienta, historialParaBot, recortarHistorial } from '../js/historial-herramienta.js'
+import { textoPlano, agregarMensajeHerramienta, historialParaBot, recortarHistorial, adjuntarArchivos, idsDeArchivos } from '../js/historial-herramienta.js'
 
 test('textoPlano: quita etiquetas, decodifica entidades y conserva saltos', () => {
   assert.equal(textoPlano('<b>Hola</b> &amp; adi&oacute;s'), 'Hola & adi&oacute;s'.replace('&oacute;', 'ó'))
@@ -58,6 +58,24 @@ test('historialParaBot: no manda al modelo los mensajes de herramienta', () => {
     { role: 'user', content: 'quiero pasar mi inventario' },
     { role: 'user', content: 'otra duda' },
   ])
+})
+
+test('adjuntarArchivos: cuelga id, nombre y etiqueta del último mensaje de herramienta', () => {
+  const h = [{ role: 'assistant', content: '¡Listo!', tool: true }]
+  assert.equal(adjuntarArchivos(h, [{ id: 'a1', nombre: 'P.xlsx', etiqueta: 'Plantilla (3)', bytes: new Uint8Array(9) }]), true)
+  assert.deepEqual(h[0].archivos, [{ id: 'a1', nombre: 'P.xlsx', etiqueta: 'Plantilla (3)' }])
+})
+
+test('adjuntarArchivos: no toca un mensaje que no es de herramienta ni una lista vacía', () => {
+  const real = [{ role: 'assistant', content: 'hola' }]
+  assert.equal(adjuntarArchivos(real, [{ id: 'a1', nombre: 'x', etiqueta: 'y' }]), false)
+  assert.equal(adjuntarArchivos([{ role: 'assistant', content: 'x', tool: true }], []), false)
+  assert.equal(adjuntarArchivos([], [{ id: 'a1' }]), false)
+})
+
+test('idsDeArchivos: junta los ids de todos los mensajes', () => {
+  const h = [{ archivos: [{ id: 'a' }, { id: 'b' }] }, { content: 'x' }, { archivos: [{ id: 'c' }] }]
+  assert.deepEqual(idsDeArchivos(h), ['a', 'b', 'c'])
 })
 
 test('recortarHistorial: conserva los últimos N', () => {

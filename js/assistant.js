@@ -15,7 +15,8 @@ import { esIntencionInventario } from './inv-intencion.js'
 import { esIntencionCodigos } from './barras-intencion.js'
 import { textoSeguroDelBot } from './bot-respuesta-segura.js'
 import { registrarMensajes } from './chat-base.js'
-import { agregarMensajeHerramienta, historialParaBot, recortarHistorial } from './historial-herramienta.js'
+import { agregarMensajeHerramienta, historialParaBot, recortarHistorial, adjuntarArchivos, idsDeArchivos } from './historial-herramienta.js'
+import { podarArchivos, borrarArchivos, descargarGuardado } from './archivos-herramienta.js'
 
 const N8N_URL     = '/api/chat'
 
@@ -134,6 +135,21 @@ registrarMensajes((role, content) => {
   _guardarTranscripto = setTimeout(() => upsertConversation({
     messages: sessionMessages, last_activity_at: new Date().toISOString(),
   }), 800)
+}, archivos => {
+  if (!adjuntarArchivos(history, archivos)) return
+  storageSet('bold_chat_history', JSON.stringify(recortarHistorial(history)))
+  podarArchivos(idsDeArchivos(history))
+})
+podarArchivos(idsDeArchivos(history))
+
+// Botón de descarga de un archivo que quedó en el historial (copia local).
+document.addEventListener('click', async e => {
+  const btn = e.target.closest?.('[data-archivo-id]')
+  if (!btn) return
+  btn.disabled = true
+  const ok = await descargarGuardado(btn.dataset.archivoId)
+  if (ok) btn.disabled = false
+  else btn.textContent = 'Ya no está disponible: vuelve a generar la plantilla'
 })
 let clarifyCount   = 0   // indagaciones seguidas del bot en esta sesión (tope 2, ver clarify.js)
 let followScroll  = true   // el usuario está al fondo → el scroll acompaña
@@ -256,7 +272,7 @@ async function renderAssistant() {
           <div class="flex justify-start">
             <div class="msg-bot text-sm">¡Hola<span data-greet-name>${escapeHtml(saludoNombre())}</span>! Soy bolbot POS, el asistente virtual de Bold POS 👋 Estoy aquí para ayudarte con cualquier duda sobre la plataforma. ¿En qué te puedo ayudar hoy?</div>
           </div>
-        ` : history.map(m => renderBubble(m.role, m.content, m.tool)).join('')}
+        ` : history.map(m => renderBubble(m.role, m.content, m.tool, m.archivos)).join('')}
       </div>
 
       <!-- Typing indicator -->
@@ -300,10 +316,14 @@ async function renderAssistant() {
   bindAssistantEvents()
 }
 
-function renderBubble(role, content, tool = false) {
+function renderBubble(role, content, tool = false, archivos = null) {
   // Mensaje de herramienta: texto plano (puede traer nombres de archivo o productos
   // del cliente), nunca markdown.
-  if (tool && role !== 'user') return `<div class="flex justify-start"><div class="msg-bot text-sm" style="white-space:pre-line">${escapeHtml(content)}</div></div>`
+  if (tool && role !== 'user') {
+    const botones = (archivos ?? []).map(a =>
+      `<button type="button" class="inv-chipbtn inv-chipbtn-fuerte" data-archivo-id="${escapeHtml(a.id)}">⬇️ ${escapeHtml(a.etiqueta || a.nombre)}</button>`).join('')
+    return `<div class="flex justify-start"><div class="msg-bot text-sm"><span style="white-space:pre-line">${escapeHtml(content)}</span>${botones ? `<div class="inv-acciones">${botones}</div>` : ''}</div></div>`
+  }
   if (role === 'user') {
     return `<div class="flex justify-end"><div class="msg-user text-sm">${escapeHtml(content)}</div></div>`
   }
@@ -774,6 +794,7 @@ function bindAssistantEvents() {
     skipActiveTypewriter()
     hideSkipButton()
     storageRemove('bold_chat_history')
+    borrarArchivos()
     conversationId  = null
     sessionMessages = []
     history         = []

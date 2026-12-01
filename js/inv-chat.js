@@ -1,6 +1,7 @@
 import { crearSesion, ETIQUETA_TIPO } from './inv-sesion.js'
 import { CAMPOS } from './inv-origen.js'
-import { crearBase, esc, CANCELADO } from './chat-base.js'
+import { crearBase, esc, CANCELADO, notificarArchivos, hayHistorial } from './chat-base.js'
+import { guardarArchivo } from './archivos-herramienta.js'
 import { FORMATOS_CODIGO, crearGeneradorCodigos } from './inv-codigos.js'
 import { iniciarCodigos } from './barras-chat.js'
 import { telemetriaReal } from './herramientas-telemetria.js'
@@ -664,6 +665,16 @@ export async function iniciarConversacion({ host, alDesplazar = () => {}, via = 
     }
     b.appendChild(fila)
     alDesplazar()
+    // Copia local para volver a descargarla al reabrir el chat. No sale del equipo.
+    if (hayHistorial()) try {
+      const guardados = []
+      for (const t of tipos) {
+        const { nombre, bytes } = await sesion.generar(t)
+        const id = `${Date.now()}-${t}`
+        if (await guardarArchivo(id, nombre, bytes)) guardados.push({ id, nombre, etiqueta: `Plantilla de ${ETIQUETA_TIPO[t]} (${r.salidas[t].length})` })
+      }
+      if (guardados.length) notificarArchivos(guardados)
+    } catch { /* sin copia local: el botón de esta sesión sigue funcionando */ }
     const items = tipos.flatMap(t => r.salidas[t]).filter(i => i.codigo).map(i => ({ codigo: i.codigo, texto: i.nombre }))
     const sig = await chips(b, [
       ...(r.total ? [{ texto: '🏷️ Crear etiquetas con código de barras', valor: 'etiquetas' }] : []),

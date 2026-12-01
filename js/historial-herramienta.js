@@ -41,6 +41,17 @@ export function agregarMensajeHerramienta(historial, transcripto, role, contenid
   return true
 }
 
+// Cuelga archivos descargables (copias locales, ver archivos-herramienta.js) del último
+// mensaje, que es el del resultado. Solo guarda id, nombre y etiqueta, no los bytes.
+export function adjuntarArchivos(historial, archivos) {
+  const ultimo = historial[historial.length - 1]
+  if (!ultimo || !ultimo.tool || !archivos?.length) return false
+  ultimo.archivos = archivos.map(({ id, nombre, etiqueta }) => ({ id, nombre, etiqueta }))
+  return true
+}
+
+export const idsDeArchivos = historial => historial.flatMap(m => (m.archivos ?? []).map(a => a.id))
+
 // Lo que viaja al modelo: la conversación real, sin las burbujas de herramienta.
 export const historialParaBot = historial => historial.filter(m => !m.tool)
 
