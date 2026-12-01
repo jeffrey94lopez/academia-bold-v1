@@ -21,7 +21,8 @@ export const hayHistorial = () => alArchivos !== null
 
 // `host`: función que devuelve el contenedor de mensajes del chat. `alDesplazar`:
 // pide al chat que baje al último mensaje.
-export function crearBase({ host, alDesplazar = () => {} }) {
+// `herramienta`: 'inventario' | 'codigos'; queda marcada en cada mensaje que se guarda.
+export function crearBase({ host, alDesplazar = () => {}, herramienta = true }) {
   let ancla = null
 
   // La conversación muere sola si el cliente limpia el chat a la mitad.
@@ -34,7 +35,7 @@ export function crearBase({ host, alDesplazar = () => {} }) {
     fila.className = clase === 'user' ? 'flex justify-end' : 'flex justify-start'
     fila.innerHTML = `<div class="${clase === 'user' ? 'msg-user' : 'msg-bot-wide'} text-sm inv-aparece">${html}</div>`
     // Si el cliente limpió el chat a la mitad, la burbuja que llega tarde no se guarda.
-    if (alMensaje && (!ancla || ancla.isConnected)) alMensaje(clase === 'user' ? 'user' : 'assistant', textoPlano(html))
+    if (alMensaje && (!ancla || ancla.isConnected)) alMensaje(clase === 'user' ? 'user' : 'assistant', textoPlano(html), herramienta)
     return añadir(fila)
   }
 

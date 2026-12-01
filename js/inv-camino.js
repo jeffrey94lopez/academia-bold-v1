@@ -26,7 +26,7 @@ export const slugLeccion = (camino, vertical) => LECCIONES[camino]?.[vertical] ?
 
 // acciones: { herramienta(): abre el conversor, preguntar(texto): le pregunta al bot }.
 export async function iniciarCamino({ host, alDesplazar = () => {}, vertical = null, acciones }) {
-  const { bot, chips, vivo } = crearBase({ host, alDesplazar })
+  const { bot, chips, vivo } = crearBase({ host, alDesplazar, herramienta: 'inventario' })
 
   async function respuestaDeLeccion(camino) {
     await bot(`Perfecto, te explico <b>${ETIQUETAS[camino]}</b> con todo el detalle.`, { demora: 350 })

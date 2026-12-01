@@ -54,7 +54,7 @@ export const TEXTO_INTRO = INTRO_HTML.replace(/<[^>]+>/g, '')
 // Resuelve cuando termina la conversación.
 export async function iniciarConversacion({ host, alDesplazar = () => {}, via = 'chat', telemetria = telemetriaReal('inventario') }) {
   const sesion = crearSesion()
-  const { bot, usuario, chips, pedirArchivos, pedirCampos, vivo } = crearBase({ host, alDesplazar })
+  const { bot, usuario, chips, pedirArchivos, pedirCampos, vivo } = crearBase({ host, alDesplazar, herramienta: 'inventario' })
 
   // Mira la columna de IVA del archivo (si está mapeada) y devuelve:
   // 'completo' (todas las filas con IVA válido), 'vacio' (ninguna) o 'mixto'.

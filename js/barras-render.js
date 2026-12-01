@@ -116,6 +116,15 @@ export async function descargarZip(piezas) {
   guardar(await zip.generateAsync({ type: 'blob' }), 'codigos.zip')
 }
 
+// La lista de códigos creados (código + nombre del producto) como Excel.
+export async function descargarListaCodigos(items) {
+  const { cargarXlsx } = await import('./inv-sesion.js')
+  const XLSX = await cargarXlsx()
+  const libro = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([['Código', 'Nombre'], ...items.map(i => [i.codigo, i.texto])]), 'Códigos')
+  guardar(new Blob([XLSX.write(libro, { type: 'array', bookType: 'xlsx' })], { type: 'application/octet-stream' }), 'Códigos de productos.xlsx')
+}
+
 export function guardar(blob, nombre) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { textoPlano, agregarMensajeHerramienta, historialParaBot, recortarHistorial, adjuntarArchivos, idsDeArchivos } from '../js/historial-herramienta.js'
+import { textoPlano, agregarMensajeHerramienta, historialParaBot, recortarHistorial, adjuntarArchivos, idsDeArchivos, herramientaDeMensajes, etiquetaHerramienta } from '../js/historial-herramienta.js'
 
 test('textoPlano: quita etiquetas, decodifica entidades y conserva saltos', () => {
   assert.equal(textoPlano('<b>Hola</b> &amp; adi&oacute;s'), 'Hola & adi&oacute;s'.replace('&oacute;', 'ó'))
@@ -85,6 +85,32 @@ test('adjuntarArchivos: no toca un mensaje que no es de herramienta ni una lista
 test('idsDeArchivos: junta los ids de todos los mensajes', () => {
   const h = [{ archivos: [{ id: 'a' }, { id: 'b' }] }, { content: 'x' }, { archivos: [{ id: 'c' }] }]
   assert.deepEqual(idsDeArchivos(h), ['a', 'b', 'c'])
+})
+
+test('agregarMensajeHerramienta: guarda qué herramienta es', () => {
+  const h = [], s = []
+  agregarMensajeHerramienta(h, s, 'user', 'Sí', 'codigos')
+  assert.equal(h[0].tool, 'codigos')
+  assert.equal(s[0].tool, 'codigos')
+})
+
+test('herramientaDeMensajes: identifica la herramienta de una conversación', () => {
+  assert.equal(herramientaDeMensajes([{ role: 'user', content: 'hola' }]), null)
+  assert.equal(herramientaDeMensajes([]), null)
+  assert.equal(herramientaDeMensajes(null), null)
+  assert.equal(herramientaDeMensajes([{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b', tool: 'inventario' }]), 'inventario')
+  assert.equal(herramientaDeMensajes([{ tool: 'codigos' }]), 'codigos')
+  // Mensajes guardados antes de que se registrara cuál era.
+  assert.equal(herramientaDeMensajes([{ tool: true }]), 'herramienta')
+  // Un valor raro no se muestra tal cual.
+  assert.equal(herramientaDeMensajes([{ tool: '<b>x</b>' }]), 'herramienta')
+})
+
+test('etiquetaHerramienta: nombre legible o null', () => {
+  assert.equal(etiquetaHerramienta('inventario'), 'Inventario')
+  assert.equal(etiquetaHerramienta('codigos'), 'Códigos')
+  assert.equal(etiquetaHerramienta('herramienta'), 'Herramienta')
+  assert.equal(etiquetaHerramienta(null), null)
 })
 
 test('recortarHistorial: conserva los últimos N', () => {
