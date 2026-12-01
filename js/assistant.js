@@ -16,7 +16,7 @@ import { esIntencionCodigos } from './barras-intencion.js'
 import { textoSeguroDelBot } from './bot-respuesta-segura.js'
 import { registrarMensajes } from './chat-base.js'
 import { agregarMensajeHerramienta, historialParaBot, recortarHistorial, adjuntarArchivos, idsDeArchivos } from './historial-herramienta.js'
-import { podarArchivos, borrarArchivos, descargarGuardado } from './archivos-herramienta.js'
+import { podarArchivos, borrarArchivos, ejecutarGuardado } from './archivos-herramienta.js'
 
 const N8N_URL     = '/api/chat'
 
@@ -147,7 +147,7 @@ document.addEventListener('click', async e => {
   const btn = e.target.closest?.('[data-archivo-id]')
   if (!btn) return
   btn.disabled = true
-  const ok = await descargarGuardado(btn.dataset.archivoId)
+  const ok = await ejecutarGuardado(btn.dataset.archivoId, btn.dataset.accion)
   if (ok) btn.disabled = false
   else btn.textContent = 'Ya no está disponible: vuelve a generar la plantilla'
 })
@@ -321,7 +321,7 @@ function renderBubble(role, content, tool = false, archivos = null) {
   // del cliente), nunca markdown.
   if (tool && role !== 'user') {
     const botones = (archivos ?? []).map(a =>
-      `<button type="button" class="inv-chipbtn inv-chipbtn-fuerte" data-archivo-id="${escapeHtml(a.id)}">⬇️ ${escapeHtml(a.etiqueta || a.nombre)}</button>`).join('')
+      `<button type="button" class="inv-chipbtn inv-chipbtn-fuerte" data-archivo-id="${escapeHtml(a.id)}" data-accion="${escapeHtml(a.accion || '')}">${a.accion === 'imprimir' ? '🖨️' : '⬇️'} ${escapeHtml(a.etiqueta || a.nombre)}</button>`).join('')
     return `<div class="flex justify-start"><div class="msg-bot text-sm"><span style="white-space:pre-line">${escapeHtml(content)}</span>${botones ? `<div class="inv-acciones">${botones}</div>` : ''}</div></div>`
   }
   if (role === 'user') {

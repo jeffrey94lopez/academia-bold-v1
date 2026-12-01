@@ -46,7 +46,7 @@ export function agregarMensajeHerramienta(historial, transcripto, role, contenid
 export function adjuntarArchivos(historial, archivos) {
   const ultimo = historial[historial.length - 1]
   if (!ultimo || !ultimo.tool || !archivos?.length) return false
-  ultimo.archivos = archivos.map(({ id, nombre, etiqueta }) => ({ id, nombre, etiqueta }))
+  ultimo.archivos = archivos.map(({ id, nombre, etiqueta, accion }) => ({ id, nombre, etiqueta, ...(accion ? { accion } : {}) }))
   return true
 }
 

@@ -54,10 +54,25 @@ export async function borrarArchivos() {
   try { await operar('readwrite', s => s.clear()) } catch {}
 }
 
-// Descarga el archivo guardado. → false si ya no está.
-export async function descargarGuardado(id) {
+// Etiquetas ya dibujadas (SVG) de una tanda de códigos de barras/QR. Guardar los SVG
+// y no el zip evita armar cientos de PNG en cada resultado: el zip y la impresión se
+// rehacen al pulsar el botón. → true si quedó guardado.
+export async function guardarPiezas(id, { piezas, papel, copias }) {
+  try { await operar('readwrite', s => s.put({ id, nombre: 'codigos', piezas, papel, copias })); return true } catch { return false }
+}
+
+// Ejecuta la acción de un botón del historial sobre lo guardado: 'imprimir', 'zip'
+// o (por defecto) bajar el archivo. → false si ya no está.
+export async function ejecutarGuardado(id, accion) {
   const a = await leerArchivo(id)
   if (!a) return false
+  if (accion === 'imprimir' || accion === 'zip') {
+    if (!a.piezas) return false
+    const r = await import('./barras-render.js')
+    if (accion === 'zip') await r.descargarZip(a.piezas)
+    else r.imprimir(a.piezas.flatMap(p => Array(a.copias || 1).fill(p.svg)), a.papel)
+    return true
+  }
   const url = URL.createObjectURL(new Blob([a.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   const enlace = document.createElement('a')
   enlace.href = url; enlace.download = a.nombre

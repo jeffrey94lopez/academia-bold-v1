@@ -3,7 +3,8 @@
 // Pregunta qué quiere crear, de dónde salen los códigos (pegados, de un Excel o
 // creados aquí), cómo imprimirlos y entrega vista previa + impresión + descarga.
 // Sin IA ni tokens; los datos no salen del navegador.
-import { crearBase, esc, CANCELADO } from './chat-base.js'
+import { crearBase, esc, CANCELADO, notificarArchivos, hayHistorial } from './chat-base.js'
+import { guardarPiezas } from './archivos-herramienta.js'
 import { FORMATOS_BARRAS, PAPELES, TAMAÑOS, validarBarras, parsearEntrada, interpretarFilas, nombresDeFilas } from './barras.js'
 import { FORMATOS_CODIGO, crearGeneradorCodigos } from './inv-codigos.js'
 import { cargarXlsx } from './inv-sesion.js'
@@ -263,6 +264,13 @@ export async function iniciarCodigos({ host, alDesplazar = () => {}, items = nul
     fila.append(imp, zip)
     b.appendChild(fila)
     alDesplazar()
+    // Copia local de las etiquetas para imprimir o bajar el zip al reabrir el chat.
+    if (hayHistorial()) try {
+      const id = `${Date.now()}-codigos`
+      if (await guardarPiezas(id, { piezas, papel: estado.papel, copias: estado.copias })) {
+        notificarArchivos([{ id, accion: 'imprimir', etiqueta: `Imprimir (${total})` }, { id, accion: 'zip', etiqueta: 'Descargar imágenes' }])
+      }
+    } catch { /* sin copia local: los botones de esta sesión siguen funcionando */ }
     return chips(b, [{ texto: 'Cambiar opciones', valor: 'cambiar' }, { texto: 'Crear otros códigos', valor: 'otros' }, { texto: 'Terminar', valor: 'terminar' }])
   }
 

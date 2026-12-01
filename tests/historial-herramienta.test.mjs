@@ -66,6 +66,15 @@ test('adjuntarArchivos: cuelga id, nombre y etiqueta del último mensaje de herr
   assert.deepEqual(h[0].archivos, [{ id: 'a1', nombre: 'P.xlsx', etiqueta: 'Plantilla (3)' }])
 })
 
+test('adjuntarArchivos: conserva la acción (imprimir, zip) y varios botones sobre el mismo id', () => {
+  const h = [{ role: 'assistant', content: '¡Listo!', tool: true }]
+  adjuntarArchivos(h, [{ id: 'c1', etiqueta: 'Imprimir (6)', accion: 'imprimir' }, { id: 'c1', etiqueta: 'Descargar imágenes', accion: 'zip' }])
+  assert.deepEqual(h[0].archivos, [
+    { id: 'c1', nombre: undefined, etiqueta: 'Imprimir (6)', accion: 'imprimir' },
+    { id: 'c1', nombre: undefined, etiqueta: 'Descargar imágenes', accion: 'zip' },
+  ])
+})
+
 test('adjuntarArchivos: no toca un mensaje que no es de herramienta ni una lista vacía', () => {
   const real = [{ role: 'assistant', content: 'hola' }]
   assert.equal(adjuntarArchivos(real, [{ id: 'a1', nombre: 'x', etiqueta: 'y' }]), false)
