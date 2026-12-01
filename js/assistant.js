@@ -128,8 +128,8 @@ let sessionMessages = []
 // (historialParaBot). El transcripto se sube con un pequeño retraso para no hacer
 // un PATCH por burbuja.
 let _guardarTranscripto = null
-registrarMensajes((role, content) => {
-  if (!agregarMensajeHerramienta(history, sessionMessages, role, content)) return
+registrarMensajes((role, content, herramienta) => {
+  if (!agregarMensajeHerramienta(history, sessionMessages, role, content, herramienta)) return
   storageSet('bold_chat_history', JSON.stringify(recortarHistorial(history)))
   clearTimeout(_guardarTranscripto)
   _guardarTranscripto = setTimeout(() => upsertConversation({

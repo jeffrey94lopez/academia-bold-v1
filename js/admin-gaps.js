@@ -10,6 +10,7 @@ import { validarFusion, avisosFusion } from './gap-merge.js'
 import { etiquetaComercio, contarComercios } from './gap-comercio.js'
 import { agruparPorCategoria } from './gap-grouping.js'
 import { probarEnBot } from './gap-probar-bot.js'
+import { herramientaDeMensajes, etiquetaHerramienta } from './historial-herramienta.js'
 import { estadoMostrado, registroEnSilencio, diagnosticoReincidente, reincidenteSigueRoto } from './gap-lifecycle.js'
 import { contenidoConFaqInfo, buildFaqBlock } from './gap-faq-block.js'
 import { dedupeQuestions } from './faq-suggest.js'
@@ -1090,6 +1091,14 @@ function comercioHtml(p) {
   return `<p class="text-[10px] ${color} mt-1 ml-6"${title}>🏪 ${escapeHtml(c.texto)}</p>`
 }
 
+// Marca la pregunta cuya conversación usó una herramienta del chat.
+function herramientaBadge(mensajes) {
+  const etiqueta = etiquetaHerramienta(herramientaDeMensajes(mensajes))
+  return etiqueta
+    ? `<p class="mt-1 ml-6"><span class="text-[10px] px-2 rounded-full border" style="border-color:#7c3aed;color:#7c3aed" title="Esta conversación usó una herramienta del chat">🛠 ${etiqueta}</span></p>`
+    : ''
+}
+
 function preguntaHtml(p, i) {
   const verConv = (p.mensajes || []).length
     ? `<button type="button" data-conv="${i}" class="gap-conv text-[10px] font-bold text-[var(--blue-100)] hover:underline shrink-0">ver conversación</button>`
@@ -1101,6 +1110,7 @@ function preguntaHtml(p, i) {
       <span class="text-[10px] text-[var(--black-40)] shrink-0">${escapeHtml(hace(p.created_at))}</span>
       ${verConv}
     </label>
+    ${herramientaBadge(p.mensajes)}
     ${comercioHtml(p)}
     <div class="gap-conv-detail hidden mt-2 pt-2 border-t border-[var(--blue-10)] text-xs" data-detail="${i}"></div>
   </div>`
@@ -1118,7 +1128,7 @@ function wireVerConversacion() {
       if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return }
       const p = vacioAbierto.preguntas[i]
       const msgs = (p.mensajes || []).map(m =>
-        `<p class="mb-1"><b class="text-[var(--blue-100)]">${m.role === 'user' ? 'Usuario' : 'Bot'}:</b> ${escapeHtml(m.content || '')}</p>`).join('')
+        `<p class="mb-1"${m.tool ? ' style="border-left:2px solid #7c3aed;padding-left:6px"' : ''}><b class="text-[var(--blue-100)]">${m.role === 'user' ? 'Usuario' : 'Bot'}:</b> ${escapeHtml(m.content || '')}</p>`).join('')
       box.innerHTML = `${p.resumen ? `<p class="italic text-[var(--black-60)] mb-2">✨ ${escapeHtml(p.resumen)}</p>` : ''}${msgs}`
       box.classList.remove('hidden')
     })

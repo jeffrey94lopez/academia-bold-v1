@@ -61,11 +61,25 @@ export async function guardarPiezas(id, { piezas, papel, copias }) {
   try { await operar('readwrite', s => s.put({ id, nombre: 'codigos', piezas, papel, copias })); return true } catch { return false }
 }
 
+// La lista (código + nombre) de los códigos creados en el chat; el Excel se arma al pulsar.
+export async function guardarLista(id, items) {
+  try {
+    const lista = items.map(i => ({ codigo: i.codigo, texto: i.texto }))
+    await operar('readwrite', s => s.put({ id, nombre: 'lista', lista }))
+    return true
+  } catch { return false }
+}
+
 // Ejecuta la acción de un botón del historial sobre lo guardado: 'imprimir', 'zip'
 // o (por defecto) bajar el archivo. → false si ya no está.
 export async function ejecutarGuardado(id, accion) {
   const a = await leerArchivo(id)
   if (!a) return false
+  if (accion === 'lista') {
+    if (!a.lista) return false
+    await (await import('./barras-render.js')).descargarListaCodigos(a.lista)
+    return true
+  }
   if (accion === 'imprimir' || accion === 'zip') {
     if (!a.piezas) return false
     const r = await import('./barras-render.js')

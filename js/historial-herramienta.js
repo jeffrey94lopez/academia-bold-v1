@@ -30,12 +30,13 @@ export function textoPlano(html) {
 // Apunta un mensaje de herramienta en el historial local y en el transcripto.
 // No repite el último mensaje si es idéntico (el arranque de la herramienta ya lo
 // registra quien la lanza). → true si agregó algo.
-export function agregarMensajeHerramienta(historial, transcripto, role, contenido) {
+// `herramienta`: 'inventario' | 'codigos' (queda en `tool`; antes era `true`).
+export function agregarMensajeHerramienta(historial, transcripto, role, contenido, herramienta = true) {
   const content = String(contenido ?? '').trim()
   if (!content) return false
   const ultimo = historial[historial.length - 1]
   if (ultimo && ultimo.role === role && ultimo.content === content) return false
-  const m = { role, content, tool: true }
+  const m = { role, content, tool: herramienta || true }
   historial.push(m)
   transcripto.push({ ...m })
   return true
@@ -51,6 +52,18 @@ export function adjuntarArchivos(historial, archivos) {
 }
 
 export const idsDeArchivos = historial => historial.flatMap(m => (m.archivos ?? []).map(a => a.id))
+
+// Qué herramienta usó una conversación (para el badge del admin): la del primer
+// mensaje marcado. 'herramienta' si el mensaje es anterior a que se guardara cuál.
+// → null si no usó ninguna.
+export function herramientaDeMensajes(mensajes) {
+  const m = (Array.isArray(mensajes) ? mensajes : []).find(x => x?.tool)
+  if (!m) return null
+  return m.tool === 'inventario' || m.tool === 'codigos' ? m.tool : 'herramienta'
+}
+
+const ETIQUETAS_HERRAMIENTA = { inventario: 'Inventario', codigos: 'Códigos', herramienta: 'Herramienta' }
+export const etiquetaHerramienta = clave => ETIQUETAS_HERRAMIENTA[clave] ?? null
 
 // Lo que viaja al modelo: la conversación real, sin las burbujas de herramienta.
 export const historialParaBot = historial => historial.filter(m => !m.tool)

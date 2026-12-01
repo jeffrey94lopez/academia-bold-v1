@@ -4,13 +4,13 @@
 // creados aquí), cómo imprimirlos y entrega vista previa + impresión + descarga.
 // Sin IA ni tokens; los datos no salen del navegador.
 import { crearBase, esc, CANCELADO, notificarArchivos, hayHistorial } from './chat-base.js'
-import { guardarPiezas } from './archivos-herramienta.js'
+import { guardarPiezas, guardarLista } from './archivos-herramienta.js'
 import { FORMATOS_BARRAS, PAPELES, TAMAÑOS, validarBarras, parsearEntrada, interpretarFilas, nombresDeFilas } from './barras.js'
 import { FORMATOS_CODIGO, crearGeneradorCodigos } from './inv-codigos.js'
 import { cargarXlsx } from './inv-sesion.js'
 import { leerLibro } from './inv-excel.js'
 import { telemetriaReal } from './herramientas-telemetria.js'
-import { cargarLib, etiquetaSvg, imprimir, descargarZip, guardar, papelPorId } from './barras-render.js'
+import { cargarLib, etiquetaSvg, imprimir, descargarZip, descargarListaCodigos, papelPorId } from './barras-render.js'
 
 export const TEXTO_INTRO_CODIGOS = 'Te ayudo a crear códigos de barras o QR listos para imprimir. Tus datos no salen de tu computador.'
 
@@ -42,7 +42,7 @@ async function nombresDeArchivo(file) {
 // `nombres`: productos sin código, para crearles uno aquí. `via`: desde dónde arrancó
 // (chat o inventario), para la métrica.
 export async function iniciarCodigos({ host, alDesplazar = () => {}, items = null, nombres = null, via = 'chat', telemetria = telemetriaReal('codigos') }) {
-  const base = crearBase({ host, alDesplazar })
+  const base = crearBase({ host, alDesplazar, herramienta: 'codigos' })
   const { bot, chips, pedirArchivos, pedirCampos, vivo } = base
   let origenDatos = items ? 'inventario' : null
   const estado = { tipo: 'barras', items, formato: 'CODE128', papel: PAPELES[0], tamaño: TAMAÑOS[1], mostrarNumero: true, mostrarNombre: true, copias: 1 }
@@ -118,14 +118,16 @@ export async function iniciarCodigos({ host, alDesplazar = () => {}, items = nul
     const btn = document.createElement('button')
     btn.type = 'button'; btn.className = 'inv-chipbtn'; btn.textContent = '⬇️ Descargar lista en Excel'
     btn.addEventListener('click', async () => {
-      const XLSX = await cargarXlsx()
-      const libro = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([['Código', 'Nombre'], ...items.map(i => [i.codigo, i.texto])]), 'Códigos')
-      guardar(new Blob([XLSX.write(libro, { type: 'array', bookType: 'xlsx' })], { type: 'application/octet-stream' }), 'Códigos de productos.xlsx')
+      await descargarListaCodigos(items)
       telemetria.fin('lista_codigos', { cantidad: items.length })
     })
     fila.appendChild(btn); b.appendChild(fila)
     alDesplazar()
+    // Copia local de la lista para volver a bajarla al reabrir el chat.
+    if (hayHistorial()) try {
+      const id = `${Date.now()}-lista`
+      if (await guardarLista(id, items)) notificarArchivos([{ id, accion: 'lista', etiqueta: 'Descargar lista en Excel' }])
+    } catch { /* sin copia local: el botón de esta sesión sigue funcionando */ }
     return items
   }
 

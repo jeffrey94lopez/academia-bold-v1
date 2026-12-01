@@ -5,6 +5,7 @@ import {
   rangeControlsHtml, wireRangeControls, computeRange,
 } from './analytics-ui.js'
 import { escapeHtml, exportCSV } from './utils.js'
+import { herramientaDeMensajes, etiquetaHerramienta } from './historial-herramienta.js'
 import { rankAttention } from './bot-attention.js'
 import { modeloVerticales } from './bot-verticales.js'
 // Mismo criterio que la bandeja de vacíos: nombre si lo hay, si no el id
@@ -376,6 +377,14 @@ function verticalBadge(vertical) {
   return `<span class="text-[10px] px-2 rounded-full border" style="border-color:${b[1]};color:${b[1]}">${b[0]}</span>`
 }
 
+// Indica que el cliente usó una herramienta del chat (conversor de inventario,
+// códigos de barras). Se deduce de los mensajes: no hace falta columna nueva.
+function herramientaBadge(mensajes) {
+  const etiqueta = etiquetaHerramienta(herramientaDeMensajes(mensajes))
+  if (!etiqueta) return ''
+  return `<span class="text-[10px] px-2 rounded-full border" style="border-color:#7c3aed;color:#7c3aed" title="Esta conversación usó una herramienta del chat">🛠 ${etiqueta}</span>`
+}
+
 const LIFECYCLE_BADGE = {
   cerrada_cliente: ['Cerró',    'var(--success-150)'],
   abandonada:      ['Abandonó', 'var(--black-40)'],
@@ -417,6 +426,7 @@ export function convRows(convs, { mostrarComercio = true } = {}) {
         ${c.sentiment === 'negativo' ? '<span class="text-[10px] px-2 rounded-full border border-[var(--error-100)] text-[var(--error-100)]">Neg</span>' : ''}
         ${verticalBadge(c.vertical)}
         ${lifecycleBadge(c.lifecycle)}
+        ${herramientaBadge(c.messages)}
         ${c.bot_no_info ? '<span class="text-[10px] px-2 rounded-full border border-[var(--warning-150)] text-[var(--warning-150)]">Sin info</span>' : ''}
         ${mostrarComercio ? `<span class="max-w-full text-[var(--black-40)] truncate" title="${escapeHtml(com.completo)}">🏪 ${escapeHtml(com.texto)}</span>` : ''}
         ${usr.identificado ? `<span class="max-w-full text-[var(--black-40)] truncate" title="${escapeHtml(usr.completo)}">👤 ${escapeHtml(usr.texto)}</span>` : ''}
@@ -535,7 +545,7 @@ export function bindRows(el, rows) {
       if (!detail.classList.contains('hidden')) { detail.classList.add('hidden'); return }
       const c = rows[i]
       const msgs = (c.messages || []).map(m =>
-        `<p class="mb-1"><b class="text-[var(--blue-100)]">${m.role === 'user' ? 'Usuario' : 'Bot'}:</b> ${escapeHtml(m.content || '')}</p>`).join('')
+        `<p class="mb-1"${m.tool ? ' style="border-left:2px solid #7c3aed;padding-left:6px"' : ''}><b class="text-[var(--blue-100)]">${m.role === 'user' ? 'Usuario' : 'Bot'}:</b> ${escapeHtml(m.content || '')}</p>`).join('')
       const lessons = (c.lessons_used || []).map(l => `<span class="text-[10px] px-2 rounded-full bg-[var(--blue-10)] text-[var(--blue-100)] mr-1">${escapeHtml(l)}</span>`).join('')
       detail.innerHTML = `${c.summary ? `<p class="italic text-[var(--black-60)] mb-2">✨ ${escapeHtml(c.summary)}</p>` : ''}${lessons ? `<div class="mb-2">${lessons}</div>` : ''}${msgs || '<span class="text-[var(--black-40)]">Sin mensajes</span>'}`
       detail.classList.remove('hidden')
