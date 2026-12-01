@@ -14,6 +14,8 @@ import { getBotOrigin, notificarMensajeBot } from './bot-origin.js'
 import { esIntencionInventario } from './inv-intencion.js'
 import { esIntencionCodigos } from './barras-intencion.js'
 import { textoSeguroDelBot } from './bot-respuesta-segura.js'
+import { registrarMensajes } from './chat-base.js'
+import { agregarMensajeHerramienta, historialParaBot, recortarHistorial } from './historial-herramienta.js'
 
 const N8N_URL     = '/api/chat'
 
@@ -119,7 +121,21 @@ try { history = JSON.parse(storageGet('bold_chat_history') || '[]') } catch { hi
 let conversationId  = null
 let _creating       = false
 let sessionMessages = []
-let clarifyCount    = 0   // indagaciones seguidas del bot en esta sesión (tope 2, ver clarify.js)
+
+// Cada burbuja de una herramienta (conversor, códigos) queda como mensaje: se ve al
+// recargar el chat y en el transcripto de soporte, pero no viaja al modelo
+// (historialParaBot). El transcripto se sube con un pequeño retraso para no hacer
+// un PATCH por burbuja.
+let _guardarTranscripto = null
+registrarMensajes((role, content) => {
+  if (!agregarMensajeHerramienta(history, sessionMessages, role, content)) return
+  storageSet('bold_chat_history', JSON.stringify(recortarHistorial(history)))
+  clearTimeout(_guardarTranscripto)
+  _guardarTranscripto = setTimeout(() => upsertConversation({
+    messages: sessionMessages, last_activity_at: new Date().toISOString(),
+  }), 800)
+})
+let clarifyCount   = 0   // indagaciones seguidas del bot en esta sesión (tope 2, ver clarify.js)
 let followScroll  = true   // el usuario está al fondo → el scroll acompaña
 let skipAll       = false  // "Mostrar todo": revela el resto sin animar
 let sending       = false  // evita envíos concurrentes que se pisarían la animación
@@ -240,7 +256,7 @@ async function renderAssistant() {
           <div class="flex justify-start">
             <div class="msg-bot text-sm">¡Hola<span data-greet-name>${escapeHtml(saludoNombre())}</span>! Soy bolbot POS, el asistente virtual de Bold POS 👋 Estoy aquí para ayudarte con cualquier duda sobre la plataforma. ¿En qué te puedo ayudar hoy?</div>
           </div>
-        ` : history.map(m => renderBubble(m.role, m.content)).join('')}
+        ` : history.map(m => renderBubble(m.role, m.content, m.tool)).join('')}
       </div>
 
       <!-- Typing indicator -->
@@ -284,7 +300,10 @@ async function renderAssistant() {
   bindAssistantEvents()
 }
 
-function renderBubble(role, content) {
+function renderBubble(role, content, tool = false) {
+  // Mensaje de herramienta: texto plano (puede traer nombres de archivo o productos
+  // del cliente), nunca markdown.
+  if (tool && role !== 'user') return `<div class="flex justify-start"><div class="msg-bot text-sm" style="white-space:pre-line">${escapeHtml(content)}</div></div>`
   if (role === 'user') {
     return `<div class="flex justify-end"><div class="msg-user text-sm">${escapeHtml(content)}</div></div>`
   }
@@ -854,7 +873,7 @@ async function sendMessage(text, { textoVisible, cross, sinBurbuja = false, salt
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(chatRequestBody({
-        message: text, history, faqContext: faqsDeLaVertical,
+        message: text, history: historialParaBot(history), faqContext: faqsDeLaVertical,
         clarifyCount, seleccion: sel, contexto: getContextoBold(), cruceAceptado,
         conversationId, onboardingStep: getBotOrigin().step,
       }))
@@ -920,7 +939,7 @@ async function sendMessage(text, { textoVisible, cross, sinBurbuja = false, salt
     if (chipSettings.tras_respuesta) document.getElementById('quickQueries')?.classList.remove('hidden')
 
     history.push({ role: 'assistant', content: reply })
-    storageSet('bold_chat_history', JSON.stringify(history.slice(-20)))
+    storageSet('bold_chat_history', JSON.stringify(recortarHistorial(history)))
     // El transcripto guarda lo que el usuario dijo ("Sí, muéstramela"), no la
     // pregunta que viajo al bot: la repeticion se leeria como friccion en la
     // auto-evaluacion. `history` (arriba) NO cambia: el bot necesita la pregunta real.
@@ -977,7 +996,7 @@ async function responderHerramienta(cual) {
       intro: m.TEXTO_INTRO_CAMINO, tema: 'Importar inventario',
     }))
   history.push({ role: 'assistant', content: intro })
-  storageSet('bold_chat_history', JSON.stringify(history.slice(-20)))
+  storageSet('bold_chat_history', JSON.stringify(recortarHistorial(history)))
   sessionMessages.push({ role: 'user', content: history[history.length - 2]?.content ?? '' })
   sessionMessages.push({ role: 'assistant', content: intro })
   const nowIso = new Date().toISOString()

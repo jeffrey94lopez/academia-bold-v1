@@ -1,0 +1,47 @@
+// js/historial-herramienta.js — lo que las herramientas del chat (conversor de
+// inventario, códigos de barras) dejan en la conversación. Import-safe: sin DOM.
+//
+// Las burbujas de una herramienta solo se dibujaban: al recargar o reabrir el chat
+// desaparecían, y el transcripto de soporte no tenía qué decidió el cliente. Ahora
+// cada burbuja queda como mensaje de texto plano con `tool: true`. Esa marca es lo
+// que lo mantiene fuera de lo que se manda al modelo (historialParaBot).
+
+const MAX_TEXTO = 2000
+export const MAX_HISTORIAL = 80
+
+const ENTIDADES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ',
+  '&aacute;': 'á', '&eacute;': 'é', '&iacute;': 'í', '&oacute;': 'ó', '&uacute;': 'ú', '&ntilde;': 'ñ' }
+
+// HTML de una burbuja → texto plano. El decode va al final y de un solo paso: el
+// texto del cliente llega escapado (&lt;b&gt;) y no debe volver a ser una etiqueta.
+export function textoPlano(html) {
+  const sinEtiquetas = String(html ?? '')
+    .replace(/<(p|div|h[1-6]|ul|ol|fieldset)[^>]*>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '\n• ')
+    .replace(/<\/(p|li|div|h[1-6]|fieldset|label)>|<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+  const t = sinEtiquetas
+    .replace(/&(amp|lt|gt|quot|#39|nbsp|aacute|eacute|iacute|oacute|uacute|ntilde);/g, m => ENTIDADES[m])
+    .split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).join('\n')
+    .replace(/\n{2,}/g, '\n').trim()
+  return t.length > MAX_TEXTO ? t.slice(0, MAX_TEXTO) + '…' : t
+}
+
+// Apunta un mensaje de herramienta en el historial local y en el transcripto.
+// No repite el último mensaje si es idéntico (el arranque de la herramienta ya lo
+// registra quien la lanza). → true si agregó algo.
+export function agregarMensajeHerramienta(historial, transcripto, role, contenido) {
+  const content = String(contenido ?? '').trim()
+  if (!content) return false
+  const ultimo = historial[historial.length - 1]
+  if (ultimo && ultimo.role === role && ultimo.content === content) return false
+  const m = { role, content, tool: true }
+  historial.push(m)
+  transcripto.push({ ...m })
+  return true
+}
+
+// Lo que viaja al modelo: la conversación real, sin las burbujas de herramienta.
+export const historialParaBot = historial => historial.filter(m => !m.tool)
+
+export const recortarHistorial = (historial, max = MAX_HISTORIAL) => historial.slice(-max)

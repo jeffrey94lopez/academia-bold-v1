@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { textoPlano, agregarMensajeHerramienta, historialParaBot, recortarHistorial } from '../js/historial-herramienta.js'
+
+test('textoPlano: quita etiquetas, decodifica entidades y conserva saltos', () => {
+  assert.equal(textoPlano('<b>Hola</b> &amp; adi&oacute;s'), 'Hola & adi&oacute;s'.replace('&oacute;', 'ó'))
+  assert.equal(textoPlano('<p>Uno</p><p>Dos</p>'), 'Uno\nDos')
+  assert.equal(textoPlano('A<br>B'), 'A\nB')
+  assert.equal(textoPlano('<ul><li>x</li><li>y</li></ul>'), '• x\n• y')
+})
+
+test('textoPlano: un párrafo pegado a una línea en negrita arranca en línea nueva', () => {
+  assert.equal(textoPlano('<b>Antes de empezar:</b><p>Tu cuenta</p>'), 'Antes de empezar:\nTu cuenta')
+})
+
+test('textoPlano: lo que parece HTML en el texto del cliente queda como texto', () => {
+  // El cliente escribió "<script>" y burbuja() lo escapó a &lt;script&gt; antes.
+  assert.equal(textoPlano('&lt;script&gt;alert(1)&lt;/script&gt;'), '<script>alert(1)</script>')
+})
+
+test('textoPlano: recorta lo larguísimo', () => {
+  const t = textoPlano('x'.repeat(5000))
+  assert.ok(t.length <= 2001)
+  assert.ok(t.endsWith('…'))
+})
+
+test('agregarMensajeHerramienta: apunta en historial y transcripto, marcado como de herramienta', () => {
+  const h = [], s = []
+  assert.equal(agregarMensajeHerramienta(h, s, 'user', 'Solo tengo esta sucursal'), true)
+  assert.deepEqual(h, [{ role: 'user', content: 'Solo tengo esta sucursal', tool: true }])
+  assert.deepEqual(s, [{ role: 'user', content: 'Solo tengo esta sucursal', tool: true }])
+})
+
+test('agregarMensajeHerramienta: ignora vacíos y no repite el último mensaje igual', () => {
+  const h = [{ role: 'assistant', content: 'Claro, te ayudo' }], s = []
+  assert.equal(agregarMensajeHerramienta(h, s, 'assistant', '   '), false)
+  assert.equal(agregarMensajeHerramienta(h, s, 'assistant', 'Claro, te ayudo'), false)
+  assert.equal(h.length, 1)
+  assert.equal(s.length, 0)
+})
+
+test('agregarMensajeHerramienta: dos respuestas iguales del cliente seguidas sí se guardan', () => {
+  const h = [], s = []
+  agregarMensajeHerramienta(h, s, 'user', 'Sí')
+  agregarMensajeHerramienta(h, s, 'assistant', '¿Seguro?')
+  assert.equal(agregarMensajeHerramienta(h, s, 'user', 'Sí'), true)
+  assert.equal(h.length, 3)
+})
+
+test('historialParaBot: no manda al modelo los mensajes de herramienta', () => {
+  const h = [
+    { role: 'user', content: 'quiero pasar mi inventario' },
+    { role: 'assistant', content: 'Claro', tool: true },
+    { role: 'user', content: 'Sí', tool: true },
+    { role: 'user', content: 'otra duda' },
+  ]
+  assert.deepEqual(historialParaBot(h), [
+    { role: 'user', content: 'quiero pasar mi inventario' },
+    { role: 'user', content: 'otra duda' },
+  ])
+})
+
+test('recortarHistorial: conserva los últimos N', () => {
+  const h = Array.from({ length: 100 }, (_, i) => ({ role: 'user', content: String(i) }))
+  const r = recortarHistorial(h, 80)
+  assert.equal(r.length, 80)
+  assert.equal(r[0].content, '20')
+})

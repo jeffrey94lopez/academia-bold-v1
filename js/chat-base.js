@@ -2,9 +2,17 @@
 // (conversor de inventario y generador de códigos): burbujas, botones de respuesta,
 // adjuntar archivos y mini-formularios dentro de la burbuja.
 
+import { textoPlano } from './historial-herramienta.js'
+
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 export const CANCELADO = Symbol('cancelado')
 export const pausa = ms => new Promise(r => setTimeout(r, ms))
+
+// El chat (assistant.js) se registra aquí para guardar cada burbuja de una
+// herramienta como mensaje de la conversación. Sin registro (p. ej. la página
+// suelta inventario.html) no pasa nada.
+let alMensaje = null
+export function registrarMensajes(fn) { alMensaje = fn }
 
 // `host`: función que devuelve el contenedor de mensajes del chat. `alDesplazar`:
 // pide al chat que baje al último mensaje.
@@ -20,6 +28,8 @@ export function crearBase({ host, alDesplazar = () => {} }) {
     const fila = document.createElement('div')
     fila.className = clase === 'user' ? 'flex justify-end' : 'flex justify-start'
     fila.innerHTML = `<div class="${clase === 'user' ? 'msg-user' : 'msg-bot-wide'} text-sm inv-aparece">${html}</div>`
+    // Si el cliente limpió el chat a la mitad, la burbuja que llega tarde no se guarda.
+    if (alMensaje && (!ancla || ancla.isConnected)) alMensaje(clase === 'user' ? 'user' : 'assistant', textoPlano(html))
     return añadir(fila)
   }
 
