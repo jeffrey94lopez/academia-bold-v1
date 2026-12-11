@@ -6,7 +6,7 @@ import { typewrite, skipActiveTypewriter } from './typewriter.js'
 import { isNearBottom } from './reload-policy.js'
 import { getSeleccion, aplicaA } from './vertical.js'
 import { getContextoBold, onContextoBold } from './bold-context.js'
-import { urlSoporteWhatsApp } from './soporte-whatsapp.js'
+import { urlSoporteWhatsApp, ultimaPregunta } from './soporte-whatsapp.js'
 import { nextClarifyCount, chatRequestBody, shouldAskResolution } from './clarify.js'
 import { inactivitySettings, isStaleConversation } from './inactivity.js'
 import { loadSettingsResult } from './settings.js'
@@ -559,7 +559,7 @@ function appendSupportCTA(message = '¿Hay algo más en que pueda ayudarte? Escr
   const cta = document.createElement('div')
   cta.className = 'support-cta px-1 pb-1'
   cta.innerHTML = `
-    <div class="flex justify-start"><a href="${escapeHtml(urlSoporteWhatsApp(getContextoBold()))}"
+    <div class="flex justify-start"><a href="${escapeHtml(urlSoporteWhatsApp(getContextoBold(), ultimaPregunta(history)))}"
        target="_blank" rel="noopener noreferrer"
        class="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold text-white shadow-sm"
        style="background:#25d366;">

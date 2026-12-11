@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mensajeSoporte, urlSoporteWhatsApp } from '../js/soporte-whatsapp.js'
+import { mensajeSoporte, urlSoporteWhatsApp, ultimaPregunta } from '../js/soporte-whatsapp.js'
 
 const ctx = {
   accountId: 'a3f9-123',
@@ -41,4 +41,42 @@ test('un nombre con & o # no rompe la URL', () => {
   const url = new URL(urlSoporteWhatsApp(raro))
   assert.equal(url.searchParams.get('phone'), '573171109500')
   assert.match(url.searchParams.get('text'), /Empresa: Pollos & Co #1$/)
+})
+
+test('la consulta va al final, en una sola línea', () => {
+  assert.equal(
+    mensajeSoporte(null, '  ¿Cómo  anulo\nuna factura?  '),
+    'Hola, necesito su ayuda en Bold POS.\nMi consulta: ¿Cómo anulo una factura?'
+  )
+  assert.match(mensajeSoporte(ctx, '¿Cómo anulo una factura?'), /Empresa: Tienda La Esquina\nMi consulta: ¿Cómo anulo una factura\?$/)
+})
+
+test('una consulta muy larga se recorta', () => {
+  const texto = mensajeSoporte(null, 'a'.repeat(1000))
+  const consulta = texto.split('Mi consulta: ')[1]
+  assert.equal(consulta.length, 300)
+  assert.ok(consulta.endsWith('…'))
+})
+
+test('sin consulta o vacía no agrega la línea', () => {
+  assert.equal(mensajeSoporte(null, '   '), 'Hola, necesito su ayuda en Bold POS.')
+  assert.equal(mensajeSoporte(null, undefined), 'Hola, necesito su ayuda en Bold POS.')
+})
+
+test('ultimaPregunta toma el último mensaje del usuario, no los de herramientas', () => {
+  const historial = [
+    { role: 'user', content: 'primera' },
+    { role: 'assistant', content: 'r1' },
+    { role: 'user', content: '¿Cómo cargo productos?' },
+    { role: 'user', content: 'Con la herramienta', tool: 'inventario' },
+    { role: 'assistant', content: 'r2' },
+  ]
+  assert.equal(ultimaPregunta(historial), '¿Cómo cargo productos?')
+  assert.equal(ultimaPregunta([]), null)
+  assert.equal(ultimaPregunta(undefined), null)
+})
+
+test('la URL incluye la consulta', () => {
+  const url = new URL(urlSoporteWhatsApp(ctx, '¿Precio con ISV?'))
+  assert.match(url.searchParams.get('text'), /Mi consulta: ¿Precio con ISV\?$/)
 })
