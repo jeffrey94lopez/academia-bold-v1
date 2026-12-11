@@ -6,7 +6,7 @@ import { typewrite, skipActiveTypewriter } from './typewriter.js'
 import { isNearBottom } from './reload-policy.js'
 import { getSeleccion, aplicaA } from './vertical.js'
 import { getContextoBold, onContextoBold } from './bold-context.js'
-import { urlSoporteWhatsApp, ultimaPregunta } from './soporte-whatsapp.js'
+import { urlSoporteWhatsApp, ultimaPregunta, esEnlaceSoporte } from './soporte-whatsapp.js'
 import { nextClarifyCount, chatRequestBody, shouldAskResolution } from './clarify.js'
 import { inactivitySettings, isStaleConversation } from './inactivity.js'
 import { loadSettingsResult } from './settings.js'
@@ -1037,8 +1037,20 @@ function appendBubble(role, content) {
   } else {
     const wide = hasMedia(content)
     div.innerHTML = `<div class="${wide ? 'msg-bot-wide' : 'msg-bot'} text-sm">${renderMarkdown(content)}</div>`
+    personalizarEnlacesSoporte(div)
   }
   box.appendChild(div)
+}
+
+// El bot escribe el enlace de soporte dentro del texto ("Entendido. Para una
+// ayuda más detallada puedes contactar a [Soporte Bold POS](...)") con el
+// mensaje fijo de n8n. Se cambia por el que lleva cuenta, correo, empresa y la
+// consulta, igual que el botón verde. Se hace sobre el HTML ya dibujado y no
+// sobre el markdown para no depender de cómo el parser trata la URL.
+function personalizarEnlacesSoporte(el) {
+  el.querySelectorAll('a[href]').forEach(a => {
+    if (esEnlaceSoporte(a.href)) a.href = urlSoporteWhatsApp(getContextoBold(), ultimaPregunta(history))
+  })
 }
 
 // Crea la burbuja del bot con el HTML completo y la anima (o la muestra
@@ -1049,6 +1061,7 @@ async function appendBotAnimated(content) {
   div.className = 'flex justify-start'
   const wide = hasMedia(content)
   div.innerHTML = `<div class="${wide ? 'msg-bot-wide' : 'msg-bot'} text-sm">${renderMarkdown(content)}</div>`
+  personalizarEnlacesSoporte(div)
   box.appendChild(div)
   if (!skipAll) await typewrite(div.firstElementChild, { onTick: onTypeTick })
   return div

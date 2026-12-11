@@ -46,6 +46,20 @@ export function mensajeSoporte(ctx, pregunta) {
   return lineas.join('\n')
 }
 
+/**
+ * ¿Este href lleva al WhatsApp de soporte? El bot (n8n) escribe el enlace con
+ * un texto fijo dentro de su respuesta; estos son los que se reemplazan por el
+ * enlace con los datos. Solo el número de soporte: otro WhatsApp (por ejemplo
+ * el del comercio en un QR) no se toca.
+ */
+export function esEnlaceSoporte(href) {
+  let u
+  try { u = new URL(href) } catch { return false }
+  if (u.hostname === 'api.whatsapp.com') return u.searchParams.get('phone') === TELEFONO_SOPORTE
+  if (u.hostname === 'wa.me') return u.pathname === `/${TELEFONO_SOPORTE}`
+  return false
+}
+
 export function urlSoporteWhatsApp(ctx, pregunta) {
   // encodeURIComponent y no URLSearchParams: este deja los espacios como "+",
   // y no todas las versiones de WhatsApp los vuelven a convertir en espacios.

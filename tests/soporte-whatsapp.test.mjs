@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mensajeSoporte, urlSoporteWhatsApp, ultimaPregunta } from '../js/soporte-whatsapp.js'
+import { mensajeSoporte, urlSoporteWhatsApp, ultimaPregunta, esEnlaceSoporte } from '../js/soporte-whatsapp.js'
 
 const ctx = {
   accountId: 'a3f9-123',
@@ -79,4 +79,14 @@ test('ultimaPregunta toma el último mensaje del usuario, no los de herramientas
 test('la URL incluye la consulta', () => {
   const url = new URL(urlSoporteWhatsApp(ctx, '¿Precio con ISV?'))
   assert.match(url.searchParams.get('text'), /Mi consulta: ¿Precio con ISV\?$/)
+})
+
+test('esEnlaceSoporte reconoce solo los enlaces al número de soporte', () => {
+  assert.ok(esEnlaceSoporte('https://api.whatsapp.com/send?phone=573171109500&text=Hola%20,%20necesito%20su%20ayuda%20en%20Bold%20POS.'))
+  assert.ok(esEnlaceSoporte('https://api.whatsapp.com/send?phone=573171109500'))
+  assert.ok(esEnlaceSoporte('https://wa.me/573171109500?text=hola'))
+  assert.ok(!esEnlaceSoporte('https://wa.me/50499999999'))
+  assert.ok(!esEnlaceSoporte('https://academia.localizadoc.com/?phone=573171109500'))
+  assert.ok(!esEnlaceSoporte('no es url'))
+  assert.ok(!esEnlaceSoporte(undefined))
 })
