@@ -1,4 +1,4 @@
-// Importa la lección de Alertas de inventario de docs/alertas-stock/.
+// Importa las lecciones de Alertas de inventario de docs/alertas-stock/.
 //   node scripts/importar-alertas-stock.mjs --dry   # valida, no toca la red
 //   SUPABASE_SERVICE_KEY=... node scripts/importar-alertas-stock.mjs
 //
@@ -8,9 +8,15 @@
 // activarlas y darles "regenerar embedding" (ver js/lesson-embed.js). Hasta
 // entonces ni el portal ni el bot las ven.
 //
+//   SUPABASE_SERVICE_KEY=... node scripts/importar-alertas-stock.mjs --actualizar
+//
 // La service key sale de una variable de entorno y no se escribe en ningún
-// archivo. Es idempotente: una lección cuyo título ya existe se salta, y las
-// imágenes se suben con nombre fijo (upsert).
+// archivo. Es idempotente: una lección cuyo título ya existe (o el título viejo
+// que declara en `reemplaza`) se salta, y las imágenes se suben con nombre fijo
+// (upsert). Con --actualizar, esa fila se reescribe (título, slug, descripción y
+// contenido) sin tocar `active`: si ya tenía embedding hay que regenerarlo.
+// El slug sale de `l.slug` cuando la lección lo fija (las lecciones se enlazan
+// entre sí por slug); si ya lo usa otra fila, el insert falla en vez de inventar uno.
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -26,6 +32,7 @@ const VERTICAL = 'ambas'
 const IMG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../docs/alertas-stock/img')
 
 const dry = process.argv.includes('--dry')
+const actualizar = process.argv.includes('--actualizar')
 const KEY = process.env.SUPABASE_SERVICE_KEY
 if (!dry && !KEY) {
   console.error('Falta SUPABASE_SERVICE_KEY (o usa --dry para validar sin red).')
@@ -86,11 +93,24 @@ for (const l of LECCIONES) {
   const imgs = bloques.filter(b => b.type === 'image').length
   const embedLen = lessonToEmbedText(l.titulo, CATEGORIA, bloques, null).length
   const resumen = `${bloques.length} bloques, ${imgs} imágenes, ~${embedLen} car. para el bot`
-  if (existentes.has(l.titulo)) { console.log(`= «${l.titulo}» ya existe, se salta`); continue }
-  if (dry) { console.log(`· «${l.titulo}» [${l.plataforma}] ${resumen}`); continue }
+  const previo = [l.titulo, l.reemplaza].find(t => t && existentes.has(t))
+  if (dry) { console.log(`· «${l.titulo}» [${l.plataforma}] ${resumen}${previo ? ` (ya existe como «${previo}»)` : ''}`); continue }
+
+  const campos = { titulo: l.titulo, descripcion: l.descripcion, contenido: JSON.stringify(bloques) }
+  if (previo && !actualizar) { console.log(`= «${previo}» ya existe, se salta (usa --actualizar para reescribirla)`); continue }
+  if (previo) {
+    const patch = l.slug ? { ...campos, slug: l.slug } : campos
+    const filas = await rest(`lecciones?titulo=eq.${encodeURIComponent(previo)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify(patch),
+    })
+    console.log(`~ «${previo}» actualizada → «${l.titulo}» (${resumen}), ${filas.length} fila(s); regenera su embedding si ya tenía`)
+    continue
+  }
 
   orden += 1
-  const base = slugify(l.titulo)
+  const base = l.slug || slugify(l.titulo)
   for (let intento = 0; intento < 20; intento++) {
     const slug = intento === 0 ? base : `${base}-${intento + 1}`
     try {
@@ -98,9 +118,7 @@ for (const l of LECCIONES) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify({
-          titulo: l.titulo,
-          descripcion: l.descripcion,
-          contenido: JSON.stringify(bloques),
+          ...campos,
           orden,
           categoria: CATEGORIA,
           vertical: VERTICAL,
@@ -115,7 +133,8 @@ for (const l of LECCIONES) {
       console.log(`+ «${l.titulo}» creada (${resumen}) slug=${slug}`)
       break
     } catch (e) {
-      if (!/23505/.test(e.message)) throw e
+      // Un slug fijo no se cambia: otras lecciones lo enlazan.
+      if (!/23505/.test(e.message) || l.slug) throw e
     }
   }
 }
