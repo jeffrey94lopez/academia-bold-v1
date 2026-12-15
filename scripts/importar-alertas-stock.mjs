@@ -99,13 +99,17 @@ for (const l of LECCIONES) {
   const campos = { titulo: l.titulo, descripcion: l.descripcion, contenido: JSON.stringify(bloques) }
   if (previo && !actualizar) { console.log(`= «${previo}» ya existe, se salta (usa --actualizar para reescribirla)`); continue }
   if (previo) {
+    // Se actualiza por id y solo si el título es único en la categoría: un PATCH
+    // por título reescribiría también una copia de otra vertical con el mismo nombre.
+    const match = await rest(`lecciones?select=id&categoria=eq.${encodeURIComponent(CATEGORIA)}&titulo=eq.${encodeURIComponent(previo)}`)
+    if (match.length !== 1) throw new Error(`«${previo}» aparece ${match.length} veces en ${CATEGORIA}: actualízala a mano en el admin`)
     const patch = l.slug ? { ...campos, slug: l.slug } : campos
-    const filas = await rest(`lecciones?titulo=eq.${encodeURIComponent(previo)}`, {
+    await rest(`lecciones?id=eq.${match[0].id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify(patch),
     })
-    console.log(`~ «${previo}» actualizada → «${l.titulo}» (${resumen}), ${filas.length} fila(s); regenera su embedding si ya tenía`)
+    console.log(`~ «${previo}» actualizada → «${l.titulo}» (${resumen}); regenera su embedding si ya tenía`)
     continue
   }
 
