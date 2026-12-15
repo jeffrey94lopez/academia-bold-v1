@@ -13,7 +13,7 @@ Todo en `docs/alertas-stock/` y `scripts/`, **sin commit** (el repo estaba en `m
 | `docs/alertas-stock/lecciones.mjs` | La lección: 1 lección, categoría `Inventario`, vertical `ambas`, plataforma `web`. bloques `step` e `image` (8 imágenes) + 1 `bot_nota` + 8 `bot_faq`. Mismo formato que `docs/guia-impresoras/lecciones.mjs`. |
 | `docs/alertas-stock/img/01…08-*.jpg` | 8 capturas recortadas del video (ver tabla abajo). |
 | `docs/alertas-stock/preview.html` | Vista previa estática (imágenes incrustadas). Abrir con doble clic. Es una copia: si se edita `lecciones.mjs`, hay que regenerarla. |
-| `docs/alertas-stock/fuente/transcripcion-demo-day-2026-12-09.txt` | Transcripción de la reunión (la lección sale de los minutos 02:38–26:21). |
+| `docs/alertas-stock/fuente/transcripcion-demo-day-2026-12-09.txt` | Transcripción de la reunión (la lección sale de los minutos 02:38–26:21). **Solo local, fuera de git** (`.gitignore`): es material interno de Bold y el repo es público. |
 | `scripts/importar-alertas-stock.mjs` | Copia adaptada de `scripts/importar-guia-impresoras.mjs`: sube las imágenes al bucket `material/alertas-stock/` y crea la lección con `active=false`, sin embedding. Idempotente por título. |
 
 ## Qué NO se pudo hacer (la máquina no tenía Node)
@@ -60,7 +60,7 @@ Se extrajeron con ffmpeg (`-ss <seg> -i video -frames:v 1 -vf crop=…`). El vid
 
 ## Notas del entorno de esta sesión
 - ffmpeg se instaló con `winget install Gyan.FFmpeg` (fuera del repo). El modelo whisper no se pudo bajar (Hugging Face daba 403), por eso la transcripción vino del usuario.
-- El audio extraído quedó en `C:\Users\jeffrey.martinez\Downloads\Demo Day SaaS - audio.mp3`.
+- El audio extraído quedó en la carpeta Descargas de la máquina donde se hizo la lección (fuera del repo).
 
 ## Prompt sugerido para la nueva sesión
 > Lee `docs/alertas-stock/HANDOFF.md`. Estás en el repo academia-bold-v1 con Node disponible. Cambia a `sandbox`, valida con `node scripts/importar-alertas-stock.mjs --dry`, corre la suite completa (`node --test tests/*.test.mjs`), corrige lo que falle en `docs/alertas-stock/lecciones.mjs` y prepara el commit `feat(lecciones): alertas de inventario (stock mínimo)`. No importes a Supabase hasta que yo te dé la service key.

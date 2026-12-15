@@ -47,3 +47,6 @@ version.json
 .playwright-bold-session/
 .env*
 supabase/.temp/
+
+# Material interno de Bold (transcripciones de reuniones): solo local, el repo es publico
+docs/*/fuente/
