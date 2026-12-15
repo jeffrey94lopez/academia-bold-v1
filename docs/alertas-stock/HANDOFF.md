@@ -10,9 +10,9 @@ Todo en `docs/alertas-stock/` y `scripts/`, **sin commit** (el repo estaba en `m
 
 | Archivo | Qué es |
 |---|---|
-| `docs/alertas-stock/lecciones.mjs` | La lección: 1 lección, categoría `Inventario`, vertical `ambas`, plataforma `web`. bloques `step` e `image` (8 imágenes) + 1 `bot_nota` + 8 `bot_faq`. Mismo formato que `docs/guia-impresoras/lecciones.mjs`. |
+| `docs/alertas-stock/lecciones.mjs` | Las lecciones: **2**, categoría `Inventario`, vertical `ambas`, plataforma `web`. «Actívalas desde Bold POS» (ítem, sucursal, lista, avisos, correo; 6 imágenes, 1 `bot_nota`, 6 `bot_faq`) y «Configuración masiva con Excel» (2 imágenes, 1 `bot_nota`, 4 `bot_faq`). Se enlazan entre sí por slug fijo. Mismo formato que `docs/guia-impresoras/lecciones.mjs`. |
 | `docs/alertas-stock/img/01…08-*.jpg` | 8 capturas recortadas del video (ver tabla abajo). |
-| `docs/alertas-stock/preview.html` | Vista previa estática (imágenes incrustadas). Abrir con doble clic. Es una copia: si se edita `lecciones.mjs`, hay que regenerarla. |
+| `docs/alertas-stock/preview.html` | Vista previa estática (imágenes incrustadas). Abrir con doble clic. Es generada: después de editar `lecciones.mjs`, correr `node scripts/preview-alertas-stock.mjs`. |
 | `docs/alertas-stock/fuente/transcripcion-demo-day-2026-12-09.txt` | Transcripción de la reunión (la lección sale de los minutos 02:38–26:21). **Solo local, fuera de git** (`.gitignore`): es material interno de Bold y el repo es público. |
 | `scripts/importar-alertas-stock.mjs` | Copia adaptada de `scripts/importar-guia-impresoras.mjs`: sube las imágenes al bucket `material/alertas-stock/` y crea la lección con `active=false`, sin embedding. Idempotente por título. |
 
@@ -33,7 +33,7 @@ $env:SUPABASE_SERVICE_KEY = '<la key>'; node scripts/importar-alertas-stock.mjs
 Luego, en el admin: revisar la lección, activarla y regenerar el embedding. Commit en español, estilo `feat(lecciones): ...` (ver CLAUDE.md). No hay migraciones SQL nuevas. Para llegar a `master` aplica la puerta de seguridad de CLAUDE.md (y solo si el usuario lo pide).
 
 ## Decisiones tomadas
-- **Una sola lección** (no varias como las de impresoras): el flujo es corto y las dudas sueltas las cubren las FAQ.
+- **Dos lecciones, app y Excel** (2026-12-15, pedido del usuario): al principio era una sola, pero pasaba de los 8000 caracteres del embedding y mezclaba dos tareas distintas. Ahora la de la app ocupa ~7700 y la de Excel ~4000, así que todo entra. La fila importada como «Alertas de inventario: avisos de stock mínimo» se reescribió con `--actualizar` como la lección de la app.
 - Todo el contenido sale de la transcripción; nada inventado. Se quitó la frase «puedes cambiar las unidades mínimas directamente en la lista» porque el video no lo confirma.
 - «Las notificaciones al celular aún no están disponibles»: en la demo el moderador dijo que móvil no las tendrá en este lanzamiento (solo lista, sin gestión) y que sugerencia de push «la revisan».
 
