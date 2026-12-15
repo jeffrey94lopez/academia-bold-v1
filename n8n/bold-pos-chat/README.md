@@ -28,7 +28,8 @@ verificada contra el webhook en producción.
 
 ```js
 soportaCruce && !aceptado && vieneDelModelo && !derivaASoporte
-  && otras.length && otras[0].similarity > mejorPropia
+  && otras.length && parsed.knowledge_gap === true
+  && otras[0].similarity > mejorPropia
 ```
 
 Cada término está ahí por algo:
@@ -39,6 +40,15 @@ Cada término está ahí por algo:
 - `!aceptado` — en el turno de la aceptación no se vuelve a ofrecer.
 - `vieneDelModelo` — si el modelo no devolvió JSON parseable, el turno ya está
   degradado y el cruce no tiene nada que hacer.
+- `parsed.knowledge_gap === true` — **agregado el 2026-12-09.** El cruce solo se
+  ofrece si el modelo admite que no tiene la respuesta. Sin esto, la regla
+  comparaba solo similitudes y pisaba respuestas correctas: en las 200
+  ejecuciones del 26-nov al 9-dic, 14 de 16 cruces ofrecidos descartaron una
+  respuesta válida del modelo (p. ej. "facturas de compra" → oferta de
+  «Creación de pedido» de Restaurantes). Antes se había descartado
+  `knowledge_gap` porque el modelo improvisaba; con la regla anti-alucinación
+  actual (R2/I4) ya no es el caso. Respaldo previo del workflow:
+  `backups/n8n-bold-pos-chat-2026-12-09-antes-cruce.json` (no versionado).
 - `!derivaASoporte` — un usuario frustrado al que ya mandamos a soporte no
   necesita una pregunta más.
 - `otras[0].similarity > mejorPropia` — **comparación, no umbral fijo.** Se

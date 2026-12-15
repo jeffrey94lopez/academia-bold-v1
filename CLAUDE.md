@@ -42,3 +42,4 @@ conversor de inventario y panel admin con analytics. Ver `README.md` para tablas
   políticas RLS explícitas.
 - El acceso "propio" de estudiantes/conversaciones se valida con el header `x-student-id` en RLS.
 - Nunca mostrar al cliente JSON interno del bot (ver `textoSeguroDelBot`).
+- En N8N solamente puede tener acceso a Flujos del proyecto o crear nuevos dentro de la carpeta. 

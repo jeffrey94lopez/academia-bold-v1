@@ -11,22 +11,53 @@ var raw = $json.choices?.[0]?.message?.content ?? $json.message?.content ?? $jso
 var parsed;
 try { parsed = JSON.parse(raw); } catch(_) { parsed = null; }
 var segments = (parsed && Array.isArray(parsed.segments)) ? parsed.segments : null;
-var reply;
+// Es un envoltorio NUESTRO? No alcanza con que empiece con llave: las ramas
+// de soporte y de clarificacion llegan aca con texto plano y deben pasar tal cual.
+var pareceEnvoltorio = /^\s*\{/.test(raw) && /"(segments|sentiment|knowledge_gap|support_redirected)"\s*:/.test(raw);
+
+var reply = '';
 if (segments) {
   reply = segments.filter(function(s) { return s.type === 'text'; }).map(function(s) { return s.content; }).join('\n\n');
-} else {
-  reply = parsed ? (parsed.reply || raw) : raw;
+} else if (parsed && typeof parsed.reply === 'string') {
+  reply = parsed.reply;
 }
+
+// INCIDENTE 2026-11-02 (ejecucion 11773): la leccion de impresoras hizo que el
+// modelo cortara su JSON por finish_reason=length; JSON.parse fallo y la version
+// anterior de este bloque hacia `reply = raw`, o sea 11.410 caracteres de JSON
+// interno (sentiment, knowledge_gap) dentro de la burbuja del cliente.
+// Ahora se rescatan los "content", incluido el ultimo que quedo sin cerrar.
+if ((!reply || !reply.trim()) && pareceEnvoltorio) {
+  var rescate = [];
+  var re = /"content"\s*:\s*"((?:\\.|[^"\\])*)(?:"|$)/g;
+  var m;
+  while ((m = re.exec(raw)) !== null) {
+    var frag = m[1], txt = null;
+    // El ultimo fragmento puede estar cortado a mitad de un escape: se recorta
+    // de a un caracter hasta que sea desescapable.
+    for (var k = 0; k < 4 && frag.length; k++) {
+      try { txt = JSON.parse('"' + frag + '"'); break; } catch (_e) { frag = frag.slice(0, -1); }
+    }
+    if (txt === null) txt = m[1].replace(/\\n/g, '\n');
+    if (txt && txt.trim()) rescate.push(txt.trim());
+  }
+  reply = rescate.length
+    ? rescate.join('\n\n') + '\n\n(Esta respuesta qued\u00f3 cortada por su extensi\u00f3n. Preg\u00fantame por la parte que falta y seguimos.)'
+    : 'Tuve un problema al armar la respuesta y qued\u00f3 incompleta \ud83d\ude4f \u00bfPuedes repetirme la pregunta?';
+}
+// Nunca `raw` como respaldo final: si llego aca sin texto y NO era envoltorio,
+// raw es la respuesta plana del modelo y sirve; si era envoltorio, ya se resolvio.
 if (!reply) reply = raw;
 var sentiment = (parsed && parsed.sentiment) ? parsed.sentiment : 'neutro';
 if (!['positivo', 'neutro', 'negativo'].includes(sentiment)) sentiment = 'neutro';
 var supportRedirected = (parsed && parsed.support_redirected === true) || reply.includes('573171109500');
 var topic = 'desconocido';
+var categoriaIntencion = null;
 var nodeNames = ['Normalizar intenci?n', 'Normalizar intenci?n', 'Normalizar intencion'];
 for (var i = 0; i < nodeNames.length; i++) {
   try {
     var nd = $(nodeNames[i]).first();
-    if (nd && nd.json) { topic = nd.json.topic || nd.json.categoria || nd.json.branch || 'desconocido'; break; }
+    if (nd && nd.json) { categoriaIntencion = nd.json.categoria || null; topic = nd.json.topic || nd.json.categoria || nd.json.branch || 'desconocido'; break; }
   } catch(_) {}
 }
 var lessons_used = [];
@@ -79,6 +110,7 @@ try {
   fp.forEach(function(l) { if (l && l.id && (l.similarity || 0) > mejorPropia) mejorPropia = l.similarity; });
 } catch(_) {}
 
+// 2026-12-09: ademas el modelo tiene que decir knowledge_gap=true. Sin eso el cruce pisaba respuestas correctas (14 de 200 ejecuciones).
 // Se ofrece el cruce cuando la mejor leccion de la OTRA vertical le gana en
 // similitud a la mejor de la propia. No se usa knowledge_gap: el modelo
 // improvisa con lecciones flojas en vez de admitir que no sabe. Tampoco "la
@@ -94,9 +126,15 @@ try {
 var vieneDelModelo = !!(parsed && typeof parsed === 'object');
 var derivaASoporte = supportRedirected === true;
 
+// 2026-12-09: una candidata de OTRA categoria que la detectada por el clasificador (p. ej. Ventas
+// cuando preguntan por Egresos) solo se ofrece si le gana a la mejor propia por >= 0.08. Medido:
+// 'facturas de compra' -> 'Creacion de pedido' tenia margen 0.013 (irrelevante); 'crear mesas y
+// zonas' -> 'Gestion de mesas' tiene 0.176 (correcto). Misma categoria o sin categoria: basta ganar.
 var crossVertical = null;
 if (soportaCruce && !aceptado && vieneDelModelo && !derivaASoporte
-    && otras.length && (otras[0].similarity || 0) > mejorPropia) {
+    && otras.length && parsed.knowledge_gap === true && (otras[0].similarity || 0) > mejorPropia
+    && (!categoriaIntencion || !otras[0].categoria || otras[0].categoria === categoriaIntencion
+        || (otras[0].similarity || 0) - mejorPropia >= 0.08)) {
   crossVertical = { leccion_id: otras[0].id, titulo: otras[0].titulo, vertical: otras[0].vertical };
 }
 var askedClarification = !!(parsed && parsed.asked_clarification === true) && clarifyCountF < 2 && !crossVertical;
