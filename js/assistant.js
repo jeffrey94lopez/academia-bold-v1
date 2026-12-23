@@ -13,6 +13,7 @@ import { registrarCruce, marcarCruce } from './cruce-vertical.js'
 import { getBotOrigin, notificarMensajeBot } from './bot-origin.js'
 import { esIntencionInventario } from './inv-intencion.js'
 import { esIntencionCodigos } from './barras-intencion.js'
+import { esIntencionCorreo, textoCorreoAsociado } from './correo-intencion.js'
 import { textoSeguroDelBot } from './bot-respuesta-segura.js'
 import { registrarMensajes } from './chat-base.js'
 import { agregarMensajeHerramienta, historialParaBot, recortarHistorial, adjuntarArchivos, idsDeArchivos } from './historial-herramienta.js'
@@ -861,6 +862,17 @@ async function sendMessage(text, { textoVisible, cross, sinBurbuja = false, salt
   // Una vez por mensaje del usuario, y solo con origen (el recorrido guiado
   // cuenta en qué paso le escriben); en el portal no hay origen y no se llama.
   if (getBotOrigin().origin) notificarMensajeBot()
+
+  // «¿Cuál es mi correo asociado?»: se responde aquí con el correo que Bold POS
+  // mandó al portal. Solo se pinta en pantalla: NO entra a `history` ni al
+  // transcripto, porque eso viaja al modelo y se guarda (doc de integración §7.4).
+  // Sin correo en el contexto (portal fuera de Bold POS) la pregunta sigue al bot.
+  const correoBold = getContextoBold()?.user?.email
+  if (correoBold && esIntencionCorreo(text)) {
+    appendBubble('assistant', textoCorreoAsociado(correoBold))
+    scrollToBottom()
+    return
+  }
 
   // Pasar el inventario a la plantilla de Bold: lo resuelve el conversor local
   // dentro del chat (la IA del purgador va aparte, por /api/purgar).
