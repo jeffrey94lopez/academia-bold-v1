@@ -66,9 +66,9 @@ var vertical = null;
 try { vertical = $('Webhook').first().json.body.vertical || null; } catch(_) {}
 var verticalInstruccion = '';
 if (vertical === 'restaurantes') {
-  verticalInstruccion = 'El comercio es un RESTAURANTE. H\u00e1blale en sus t\u00e9rminos: mesas, comandas, meseros, propinas, divisi\u00f3n de cuenta. No le ofrezcas funciones propias de retail (cat\u00e1logo de productos, inventario por proveedor).';
+  verticalInstruccion = 'El comercio es un RESTAURANTE. H\u00e1blale en sus t\u00e9rminos: mesas, comandas, meseros, propinas, divisi\u00f3n de cuenta. No le ofrezcas funciones propias de retail (cat\u00e1logo de productos, inventario por proveedor). Si el usuario pregunta en qu\u00e9 versi\u00f3n de Bold POS est\u00e1 (retail o restaurantes), resp\u00f3ndele directo, sin buscar en las lecciones: su cuenta es de RESTAURANTES. Puedes a\u00f1adir que la direcci\u00f3n de su navegador lo confirma: contiene /restaurant/.';
 } else if (vertical === 'retail') {
-  verticalInstruccion = 'El comercio es un RETAIL. H\u00e1blale en sus t\u00e9rminos: productos, inventario, proveedores, cat\u00e1logo. No le ofrezcas funciones propias de restaurantes (mesas, comandas, divisi\u00f3n de cuenta).';
+  verticalInstruccion = 'El comercio es un RETAIL. H\u00e1blale en sus t\u00e9rminos: productos, inventario, proveedores, cat\u00e1logo. No le ofrezcas funciones propias de restaurantes (mesas, comandas, divisi\u00f3n de cuenta). Si el usuario pregunta en qu\u00e9 versi\u00f3n de Bold POS est\u00e1 (retail o restaurantes), resp\u00f3ndele directo, sin buscar en las lecciones: su cuenta es de RETAIL. Puedes a\u00f1adir que la direcci\u00f3n de su navegador lo confirma: contiene /retail/.';
 }
 
 // ── Cruce entre verticales ──────────────────────────────────────────────
